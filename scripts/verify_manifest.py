@@ -61,8 +61,13 @@ def verify(root: Path) -> int:
    failures.append(f'invalid digest={relative}')
   elif source.is_symlink() or not source.is_file() or not source.resolve().is_relative_to(root):
    failures.append(f'invalid file={relative}')
-  elif hashlib.sha256(source.read_bytes()).hexdigest() != digest:
-   failures.append(f'digest mismatch={relative}')
+  else:
+   try:
+    actual_digest = hashlib.sha256(source.read_bytes()).hexdigest()
+   except OSError as error:
+    raise ManifestError(f'Unable to read tracked file: {relative}') from error
+   if actual_digest != digest:
+    failures.append(f'digest mismatch={relative}')
  if failures:
   raise ManifestError(
    'Manifest verification failed: ' + '; '.join(failures)

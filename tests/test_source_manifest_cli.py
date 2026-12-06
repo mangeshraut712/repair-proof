@@ -32,6 +32,22 @@ class ManifestReadCommandTests(unittest.TestCase):
      self.assertEqual(manifest.read_bytes(), before)
      self.assertEqual(set(root.iterdir()), {script.parent, manifest})
 
+ def test_verify_reports_unreadable_tracked_file(self):
+  error = StringIO()
+  with tempfile.TemporaryDirectory() as tmp:
+   root = Path(tmp)
+   source = root / 'tracked.txt'
+   source.touch()
+   (root / 'SOURCE_MANIFEST.json').write_text(
+    json.dumps({'files_sha256': {source.name: '0' * 64}}), encoding='utf-8',
+   )
+   with mock.patch.object(verify_manifest, 'ROOT', root), \
+        mock.patch.object(verify_manifest, 'tracked_paths', return_value={source.name}), \
+        mock.patch.object(Path, 'read_bytes', side_effect=PermissionError('denied')), \
+        redirect_stderr(error):
+    self.assertEqual(verify_manifest.main([]), 1)
+  self.assertEqual(error.getvalue(), 'Unable to read tracked file: tracked.txt\n')
+
 
 class ManifestWriteCommandTests(unittest.TestCase):
  def test_write_reports_disk_failure_without_traceback(self):
