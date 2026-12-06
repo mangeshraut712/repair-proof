@@ -115,6 +115,9 @@ def main(argv: list[str] | None = None) -> int:
   except ManifestError as error:
    print(error, file=sys.stderr)
    return 1
+  except OSError as error:
+   print(f'Unable to write SOURCE_MANIFEST.json: {error.strerror or error}.', file=sys.stderr)
+   return 1
   print(f'Wrote {count} manifest entries.')
   return 0
  try:
