@@ -40,8 +40,15 @@ def check_invariants(report,path,include_holdouts):
         raise ValueError(f'Unexpected evaluation mode: {path.name}')
     if report.get('include_holdouts') is not include_holdouts:
         raise ValueError(f'Unexpected holdout setting: {path.name}')
-    if not isinstance(report.get('rows'),list) or len({row.get('id') for row in report['rows'] if isinstance(row,dict)})!=len(report['rows']):
+    rows=report.get('rows')
+    if not isinstance(rows,list):
         raise ValueError(f'Invalid fixture rows: {path.name}')
+    ids=set()
+    for row in rows:
+        fixture_id=row.get('id') if isinstance(row,dict) else None
+        if not isinstance(fixture_id,str) or fixture_id in ids:
+            raise ValueError(f'Invalid fixture rows: {path.name}')
+        ids.add(fixture_id)
     for field in NULL_METRICS:
         if field not in report or report[field] is not None:
             raise ValueError(f'Unearned metric in evaluation report: {path.name}')

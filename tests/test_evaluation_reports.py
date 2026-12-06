@@ -1,4 +1,7 @@
+import json
+import shutil
 import subprocess
+import tempfile
 import sys
 import unittest
 from pathlib import Path
@@ -13,3 +16,24 @@ class EvaluationReportTests(unittest.TestCase):
   )
   self.assertEqual(result.returncode,0,result.stderr)
   self.assertIn('Verified 2 evaluation reports.',result.stdout)
+
+ def test_malformed_fixture_id_reports_error_without_traceback(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp)
+   for name in ('docs','repair_proof','scripts'):
+    shutil.copytree(ROOT/name, root/name)
+   snapshot=root/'docs'/'evaluation-development.json'
+   report=json.loads(snapshot.read_text(encoding='utf-8'))
+   for malformed_id in ([], 123, None):
+    with self.subTest(fixture_id=malformed_id):
+     report['rows'][0]['id']=malformed_id
+     snapshot.write_text(json.dumps(report),encoding='utf-8')
+     result=subprocess.run(
+      [sys.executable,'scripts/verify_evaluations.py'],cwd=root,
+      capture_output=True,text=True,check=False,
+     )
+     self.assertEqual(result.returncode,1,result.stderr)
+     self.assertEqual(
+      result.stderr,
+      'Evaluation verification failed: Invalid fixture rows: evaluation-development.json\n',
+     )
