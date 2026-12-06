@@ -58,7 +58,8 @@ def verify():
         observed=read_report(path)
         check_invariants(observed,path,include_holdouts)
         expected=evaluate(include_holdouts=include_holdouts)
-        if observed!=expected:
+        # Compare JSON values without treating true/false as 1/0.
+        if json.dumps(observed,sort_keys=True)!=json.dumps(expected,sort_keys=True):
             raise ValueError(f'Evaluation report differs from current evaluator: {path.name}')
     return len(REPORTS)
 

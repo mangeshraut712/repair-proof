@@ -37,3 +37,35 @@ class EvaluationReportTests(unittest.TestCase):
       result.stderr,
       'Evaluation verification failed: Invalid fixture rows: evaluation-development.json\n',
      )
+
+ def test_snapshot_preserves_json_types_but_ignores_key_order(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp)
+   for name in ('docs','repair_proof','scripts'):
+    shutil.copytree(ROOT/name, root/name)
+   snapshot=root/'docs'/'evaluation-development.json'
+   report=json.loads(snapshot.read_text(encoding='utf-8'))
+   snapshot.write_text(json.dumps(dict(reversed(list(report.items())))),encoding='utf-8')
+   result=subprocess.run(
+    [sys.executable,'scripts/verify_evaluations.py'],cwd=root,
+    capture_output=True,text=True,check=False,
+   )
+   self.assertEqual(result.returncode,0,result.stderr)
+
+   row=report['rows'][0]
+   for field,wrong_type in (('accepted',1),('holdout',0)):
+    with self.subTest(field=field):
+     original=row[field]
+     self.assertIs(type(original),bool)
+     row[field]=wrong_type
+     snapshot.write_text(json.dumps(report),encoding='utf-8')
+     result=subprocess.run(
+      [sys.executable,'scripts/verify_evaluations.py'],cwd=root,
+      capture_output=True,text=True,check=False,
+     )
+     self.assertEqual(result.returncode,1,result.stderr)
+     self.assertEqual(
+      result.stderr,
+      'Evaluation verification failed: Evaluation report differs from current evaluator: evaluation-development.json\n',
+     )
+     row[field]=original
