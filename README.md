@@ -41,13 +41,10 @@ Recorded and Authored replay modes need no environment variable or credential.
 `MODEL_API_KEY` is for the separately authorized CLI-only live runner and is
 never read by the browser.
 
-`requirements.lock` is an optional conservative constraints file, not a
-fresh-install portability guarantee. One prior controlled Python 3.12 probe's
-configured index path rejected the required Pydantic download; this does not
-claim that Pydantic is generally unavailable from PyPI. See
-[CLEAN_INSTALL.md](docs/CLEAN_INSTALL.md) for exact local evidence and limits.
-Separately, the hosted CI direct-baseline install is green on Python 3.12; that
-does not establish portability of the optional constraints file.
+`requirements.lock` is optional. A fresh Linux/Python 3.12 install from PyPI
+passed using it as a constraints file, not as a complete lock: one transitive
+dependency was unpinned. See [the exact command and results](docs/CLEAN_INSTALL.md#fresh-constrained-install-on-linux--2026-12-06).
+Hosted CI checks the canonical direct baseline separately.
 
 ## Validate
 ```sh
@@ -134,7 +131,7 @@ Mangesh Raut.
 ## Budgeted synthetic live evaluation
 Use the separately approved CLI path, not repeated UI clicks: [LIVE_EVALUATION.md](docs/LIVE_EVALUATION.md). It caps requests at ten, sends no private source, reserves conservative exposure durably before every call, and never automatically retries. The estimated maximum ten-call exposure is $0.511600 under documented tokenizer/provider assumptions—not a provider-enforced billing cap. Existing ledgers cannot be reused. The completed two-fixture batch is documented separately; any further batch requires separate authorization.
 
-Dependency reproducibility: earlier specialized-cloud package pins were invalid and are superseded. The direct pins in `requirements.txt` are the canonical compatibility baseline. At `6a58372ffbd184faa6e3b610406a4d78f3a33cc7`, a fresh official-PyPI Python 3.13.2 direct-pin installation passed `pip check`, 83 offline tests, both policy evaluations, and manifest verification; hosted CI independently installed the same direct baseline on Python 3.12 and passed its then-current 84-test suite. The current `main` passes 100 tests (`python -m unittest discover -s tests`, 25 Nov 2026). The full optional constraints lock has not been freshly reproduced, and no local fresh Python 3.12 installation was available. Full manifest validation requires a Git checkout rather than a source archive. See [CLEAN_INSTALL.md](docs/CLEAN_INSTALL.md).
+Dependency reproducibility: earlier specialized-cloud package pins were invalid and are superseded. The direct pins in `requirements.txt` are the canonical compatibility baseline. At `6a58372ffbd184faa6e3b610406a4d78f3a33cc7`, a fresh official-PyPI Python 3.13.2 direct-pin installation passed `pip check`, 83 offline tests, both policy evaluations, and manifest verification; hosted CI independently installed the same direct baseline on Python 3.12 and passed its then-current 84-test suite. The current `main` passes 100 tests (`python -m unittest discover -s tests`, 25 Nov 2026). On Dec 6, a fresh Linux/Python 3.12 constrained install passed 107 offline tests; it resolved one unpinned transitive dependency and is not a portable lock. Full manifest validation requires a Git checkout rather than a source archive. See [CLEAN_INSTALL.md](docs/CLEAN_INSTALL.md).
 
 ## Repeatable recorded Meta demo — no new API call
 Choose **Recorded Meta proof** with Inclusive total or First position. These are the exact two stored, schema-validated parsed proposals from the prior authorized Meta run—not authored replay and not fresh inference. The UI shows provenance/model/hashes and separates historical Docker proof from current verification (initially NOT RUN). No key is needed. See [RECORDED_MODE.md](docs/RECORDED_MODE.md). Live runner/budget controls and direct-pin/optional-constraint installation caveats are unchanged.

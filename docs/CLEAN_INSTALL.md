@@ -99,6 +99,28 @@ claim fresh-install portability. Do not replace the direct baseline with a lock
 claim until a clean environment installs the full file, passes `pip check`,
 and passes the current full suite.
 
+## Fresh constrained install on Linux — 2026-12-06
+
+From a fresh Git checkout at `163c6532954c54b4df23cda3c3d549b4390d34c5`
+on Linux x86-64 with CPython 3.12.16 and pip 26.2.2:
+
+```sh
+python3.12 -m venv .venv-constrained
+. .venv-constrained/bin/activate
+python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir -r requirements.txt -c requirements.lock
+python -m pip check
+```
+
+All 16 versions in the optional constraints file matched. The resolver also
+installed `opentelemetry-api==1.46.1`, which is not constrained in the file.
+`pip check`, 107 offline tests, both evaluation snapshots, the 54-entry source
+manifest and JavaScript syntax passed. No model, container or live service ran.
+
+This verifies one fresh constrained install on that platform and date. It
+does not establish a complete transitive lock or portability across indexes,
+operating systems or Python versions. Hosted CI still exercises the direct
+baseline without the optional constraints.
+
 ## Scope
 
 These findings concern dependency acquisition in this environment only. They
