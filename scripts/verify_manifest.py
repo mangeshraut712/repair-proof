@@ -34,7 +34,7 @@ def tracked_paths(root: Path) -> set[str]:
 def manifest_entries(root: Path) -> dict[str, str]:
  try:
   data = json.loads((root / 'SOURCE_MANIFEST.json').read_text(encoding='utf-8'))
- except (OSError, json.JSONDecodeError) as error:
+ except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
   raise ManifestError('Unable to read SOURCE_MANIFEST.json.') from error
  entries = data.get('files_sha256') if isinstance(data, dict) else None
  if not isinstance(entries, dict):
@@ -79,7 +79,7 @@ def write(root: Path) -> int:
   raise ManifestError('SOURCE_MANIFEST.json must be a regular file, not a symlink.')
  try:
   data = json.loads(path.read_text(encoding='utf-8'))
- except (OSError, json.JSONDecodeError) as error:
+ except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
   raise ManifestError('Unable to read SOURCE_MANIFEST.json.') from error
  if not isinstance(data, dict):
   raise ManifestError('SOURCE_MANIFEST.json must contain a JSON object.')

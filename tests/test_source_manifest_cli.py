@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr
@@ -7,6 +9,28 @@ from pathlib import Path
 from unittest import mock
 
 from scripts import verify_manifest
+
+
+class ManifestReadCommandTests(unittest.TestCase):
+ def test_invalid_utf8_is_reported_for_verify_and_write(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root = Path(tmp)
+   script = root / 'scripts' / 'verify_manifest.py'
+   script.parent.mkdir()
+   script.write_bytes(Path(verify_manifest.__file__).read_bytes())
+   manifest = root / 'SOURCE_MANIFEST.json'
+   before = b'{"files_sha256": {}, "note": "\xff"}'
+   manifest.write_bytes(before)
+   for args in ([], ['--write']):
+    with self.subTest(args=args):
+     result = subprocess.run(
+      [sys.executable, str(script), *args], capture_output=True, text=True,
+     )
+     self.assertEqual(result.returncode, 1)
+     self.assertEqual(result.stdout, '')
+     self.assertEqual(result.stderr, 'Unable to read SOURCE_MANIFEST.json.\n')
+     self.assertEqual(manifest.read_bytes(), before)
+     self.assertEqual(set(root.iterdir()), {script.parent, manifest})
 
 
 class ManifestWriteCommandTests(unittest.TestCase):
