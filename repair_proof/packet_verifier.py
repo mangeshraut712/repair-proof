@@ -206,7 +206,11 @@ def verify_packet_file(path):
         if len(raw) != opened.st_size or len(raw) > MAX_PACKET_BYTES:
             _fail('Packet file exceeds the size limit')
         packet = json.loads(raw.decode('utf-8'))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+    except PacketVerificationError:
+        raise
+    except (OSError, ValueError, RecursionError) as error:
+        # ValueError covers UnicodeDecodeError, JSONDecodeError and the int digit limit;
+        # RecursionError covers deeply nested arrays/objects.
         raise PacketVerificationError('Packet file is not valid UTF-8 JSON') from error
     finally:
         os.close(descriptor)

@@ -229,3 +229,17 @@ class PacketVerifierTests(unittest.TestCase):
                 with self.assertRaises(PacketVerificationError) as caught:
                     packet_verifier.verify_packet_file(path)
         self.assertEqual(str(caught.exception), 'Safe packet file opening is unavailable')
+
+    def test_unparseable_json_is_a_clean_rejection(self):
+        """Hostile-but-small packets must raise PacketVerificationError, not RecursionError/ValueError."""
+        cases = {
+            'deeply nested': b'[' * 60000,
+            'oversized integer literal': b'{"x": ' + b'9' * 5000 + b'}',
+        }
+        for label, content in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'packet.json'
+                path.write_bytes(content)
+                with self.assertRaises(PacketVerificationError) as caught:
+                    packet_verifier.verify_packet_file(path)
+                self.assertEqual(str(caught.exception), 'Packet file is not valid UTF-8 JSON')
