@@ -13,7 +13,9 @@
   }
   function busy(value) {
     state.busy = value;
-    $('preview').disabled = value || !state.fixtures.length || unsupportedRecord();
+    $('preview').disabled = !state.fixtures.length || unsupportedRecord();
+    if (value) $('preview').setAttribute('aria-disabled', 'true');
+    else $('preview').removeAttribute('aria-disabled');
     $('fixture').disabled = value || !state.fixtures.length;
     document.querySelectorAll('input[name="mode"]').forEach((input) => { input.disabled = value || input.value === 'live'; });
     $('verify').disabled = value || !state.sandbox || !state.packet || !state.packet.policy.accepted;
