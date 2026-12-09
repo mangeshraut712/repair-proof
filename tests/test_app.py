@@ -40,6 +40,11 @@ class AppTests(unittest.TestCase):
   self.assertEqual(r.status_code,403)
   self.assertIn('live_eval',r.text)
   diagnose.assert_not_called()
+ def test_skip_link_targets_a_focusable_main_workspace(self):
+  page=self.client.get('/')
+  self.assertEqual(page.status_code,200)
+  self.assertIn('<a class="skip" href="#main">',page.text)
+  self.assertIn('<main id="main" tabindex="-1">',page.text)
  def test_browser_script_never_enables_live_input(self):
   from pathlib import Path
   script=(Path(__file__).resolve().parents[1]/'web'/'app.js').read_text()
