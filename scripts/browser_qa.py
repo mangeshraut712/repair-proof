@@ -30,7 +30,21 @@ with sync_playwright() as p:
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
  assert page.locator('input[value=live]').is_disabled()
- page.click('#preview');page.wait_for_selector('#results:not([hidden])')
+ # Hold the recorded preview so duplicate keyboard activations can be observed.
+ pending_previews = []
+ page.route('**/api/preview', lambda route: pending_previews.append(route))
+ page.locator('#preview').focus()
+ with page.expect_request('**/api/preview'):
+  page.keyboard.press('Enter')
+ assert page.evaluate('document.activeElement.id') == 'preview'
+ assert page.locator('#preview').get_attribute('aria-disabled') == 'true'
+ page.keyboard.press('Space')
+ page.keyboard.press('Enter')
+ assert len(pending_previews) == 1
+ api(pending_previews[0])
+ page.unroute('**/api/preview')
+ page.wait_for_selector('#results:not([hidden])')
+ assert page.evaluate('document.activeElement.id') == 'preview'
  page.wait_for_function("document.getElementById('source-badge').textContent === 'RECORDED META PROOF'")
  assert 'no API call' in page.locator('#provenance-title').inner_text()
  assert page.locator('#verification-badge').inner_text()=='NOT RUN'

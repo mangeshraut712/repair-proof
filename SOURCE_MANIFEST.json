@@ -35,7 +35,7 @@
     "repair_proof/verifier.py": "4b166c2c335819e3636db068706a38bf9b339609ab29d00f9e10d7b7e608a257",
     "requirements.lock": "0a56ddf0feb36db4982aae8d4cf10aabb7e0380367a2e26eca183f1c3979bd34",
     "requirements.txt": "9453229cfb0492cd5f31217178bc5ef22fededff950fbaf6b0e237c513f568b8",
-    "scripts/browser_qa.py": "fe1ff1476723dede268fafc41d8cecc36454f65b92524cfdf5f9ee798dc5f556",
+    "scripts/browser_qa.py": "bcb24b1c85acfa1282b0df8d8c7a534e2569774d28042083975c5a67237ff2d1",
     "scripts/verify_evaluations.py": "df5deb2bb13686969f76f74b2a6f05f8e6efb709c39100756228a880011983b1",
     "scripts/verify_manifest.py": "27c21d6755ea4585bbddc55d94829cb290ba152699cdd24e2f4dfe0dc3bca799",
     "scripts/verify_packet.py": "875f53fbbbf13d74efa602d8edb148762ed389d87d1cba81b488b72d8c0973b9",
@@ -53,8 +53,8 @@
     "tests/test_regressions.py": "1b0c48a59ae32e2008753414e17c31828d3dae436307ce48025ba4cf5e223333",
     "tests/test_source_manifest_cli.py": "b0ff04023022e7c14d60d58dcb98c289c77c8f7ea0428a46b6ca4387470b8a2d",
     "tests/test_verifier.py": "c2a32548136b6836b51da54adcb268b84fb8d8575e8b57c99f8aebdcbf50ec39",
-    "web/app.js": "874290562b6ae920f487348d5a4bfc8e24fb19199d122888941b2a16f7897786",
+    "web/app.js": "48c1c96dd4444dc1a3858713ac080a77a264e5c550874b4589824ecc86d76789",
     "web/index.html": "392e7620115efede261135bb5a366d026c53eeb26e09275d65b0ef48c77bfa3b",
-    "web/style.css": "1427450c447c3c1ce103db08810376a9b59325852de6ef73445cb95b8325f1dc"
+    "web/style.css": "aaa57e309ccfb032302a1c9a0e53dbf6df020aed6236dce37d50b2454f9fdfc2"
   }
 }
