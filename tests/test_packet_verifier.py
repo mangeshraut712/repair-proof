@@ -242,4 +242,7 @@ class PacketVerifierTests(unittest.TestCase):
                 path.write_bytes(content)
                 with self.assertRaises(PacketVerificationError) as caught:
                     packet_verifier.verify_packet_file(path)
-                self.assertEqual(str(caught.exception), 'Packet file is not valid UTF-8 JSON')
+                if label == 'deeply nested':
+                    self.assertEqual(str(caught.exception), 'Packet JSON is nested too deeply')
+                else:
+                    self.assertEqual(str(caught.exception), 'Packet file is not valid UTF-8 JSON')
