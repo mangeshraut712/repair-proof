@@ -19,6 +19,11 @@ class RegressionTests(unittest.TestCase):
                 self.assertNotIn('hunter2', text)
                 self.assertIn('[REDACTED]@', text)
 
+    def test_redaction_preserves_adjacent_prefixes(self):
+        for prefix in ('source_', '2', 'node:'):
+            raw = prefix + 'https://sample:placeholder@example.test/path'
+            self.assertEqual(evidence(raw)[0]['text'], prefix + 'https://[REDACTED]@example.test/path')
+
     def test_packet_id_must_be_lowercase_hex(self):
         packet = TestClient(app).post(
             '/api/preview', json={'fixture_id': 'inclusive-total', 'mode': 'replay'}).json()
