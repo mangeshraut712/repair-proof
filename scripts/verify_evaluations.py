@@ -5,6 +5,7 @@ This is reproducibility evidence for the authored fixture and policy corpus. It
 does not measure provider quality, prove artifact authenticity, or execute a
 repair.
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -63,7 +64,11 @@ def verify():
             raise ValueError(f'Evaluation report differs from current evaluator: {path.name}')
     return len(REPORTS)
 
-def main():
+def main(argv=None):
+    parser=argparse.ArgumentParser(
+        description='Verify the tracked snapshots against the offline evaluator.',
+    )
+    parser.parse_args(argv)
     try:
         count=verify()
     except (OSError,ValueError) as error:
