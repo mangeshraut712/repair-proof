@@ -20,10 +20,25 @@ class EvaluationReportTests(unittest.TestCase):
    self.assertEqual(len(rows), report["cases"])
    for actual, expected in zip(rows, report["rows"]):
     self.assertEqual(actual["mode"], "authored_replay_policy_only")
+    self.assertEqual(actual["include_holdouts"], str(report["include_holdouts"]))
     self.assertEqual(json.loads(actual["reasons"]), expected["reasons"])
     for field in ("id", "category", "holdout", "accepted", "citation_ids_valid"):
      self.assertEqual(actual[field], str(expected[field]))
 
+
+ def test_csv_escapes_reason_text_and_excludes_unrelated_fields(self):
+  from repair_proof.evaluate import evaluate, write_csv
+  report = evaluate()
+  row = report["rows"][0]
+  row["reasons"] = ['expected "one, two"', 'line one\nline two', 'résumé']
+  row["log"] = "omit this log"
+  output = io.StringIO(newline="")
+  write_csv(report, output)
+  self.assertNotIn(row["log"], output.getvalue())
+  output.seek(0)
+  rows = list(csv.DictReader(output))
+  self.assertEqual(len(rows), report["cases"])
+  self.assertEqual(json.loads(rows[0]["reasons"]), row["reasons"])
 
  def test_published_evaluation_reports_match_the_offline_evaluator(self):
   result=subprocess.run(

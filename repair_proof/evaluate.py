@@ -22,10 +22,11 @@ def evaluate(include_holdouts=False):
 def write_csv(report, output):
     """Export authored fixture results without any proposal or log contents."""
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(["mode", "id", "category", "holdout", "accepted",
+    writer.writerow(["mode", "include_holdouts", "id", "category", "holdout", "accepted",
                      "citation_ids_valid", "reasons"])
     for row in report["rows"]:
-        writer.writerow([report["mode"], row["id"], row["category"], row["holdout"],
+        writer.writerow([report["mode"], report["include_holdouts"], row["id"],
+                         row["category"], row["holdout"],
                          row["accepted"], row["citation_ids_valid"],
                          json.dumps(row["reasons"], ensure_ascii=False)])
 
