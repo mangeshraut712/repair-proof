@@ -57,6 +57,8 @@ python scripts/verify_manifest.py
 # Verify a JSON preview packet downloaded from the local app (no network/Docker):
 python scripts/verify_packet.py /path/to/repair-proof-packet.json
 ```
+Export one row per offline fixture with `python -m repair_proof.evaluate --format csv > results.csv`. Add `--include-holdouts` to include all 20 cases. The mode column identifies authored replay. The reasons column contains a JSON array.
+
 There are 12 repairable and 8 adversarial fixtures; 4 are marked holdout and excluded by default. These are synthetic, newly authored tests, **not** a benchmark of real-world/model repair quality. Offline evaluation measures policy acceptance/rejection and citation-ID validity only. Missing live/repair metrics remain `null`, never invented. Test mocks validate adapter/container contracts; the separately recorded Docker runs cover only the named authored fixtures in [VALIDATION.md](docs/VALIDATION.md), not general repair quality.
 
 `python scripts/verify_manifest.py` requires a Git checkout and verifies the

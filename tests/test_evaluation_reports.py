@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import shutil
 import subprocess
@@ -9,6 +11,20 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 class EvaluationReportTests(unittest.TestCase):
+ def test_csv_matches_default_and_holdout_json(self):
+  for flags in ([], ["--include-holdouts"]):
+   cmd = [sys.executable, "-m", "repair_proof.evaluate", *flags]
+   report = json.loads(subprocess.check_output(cmd, cwd=ROOT))
+   output = subprocess.check_output(cmd + ["--format", "csv"], cwd=ROOT, text=True)
+   rows = list(csv.DictReader(io.StringIO(output)))
+   self.assertEqual(len(rows), report["cases"])
+   for actual, expected in zip(rows, report["rows"]):
+    self.assertEqual(actual["mode"], "authored_replay_policy_only")
+    self.assertEqual(json.loads(actual["reasons"]), expected["reasons"])
+    for field in ("id", "category", "holdout", "accepted", "citation_ids_valid"):
+     self.assertEqual(actual[field], str(expected[field]))
+
+
  def test_published_evaluation_reports_match_the_offline_evaluator(self):
   result=subprocess.run(
    [sys.executable,'scripts/verify_evaluations.py'],cwd=ROOT,
