@@ -3,6 +3,7 @@
   "authored_date": "2026-10-27",
   "files_sha256": {
     ".env.example": "8e621c6b83b15bd42295c46604993a3d2ef5b18d5bcc42c9da9373458b46338a",
+    ".github/workflows/security-coverage.yml": "4eb15293c604233a062889356a0300dd8e44c578a575b1663bedebdddd3ad9f8",
     ".github/workflows/test.yml": "622f9a0183ee1a101a75a9a8c30ce3b075682a275478fbed00133b3cce2b569d",
     ".gitignore": "fc90a6b85581b57c5a250e4c04365acf056a55a4a60585c92488853529256775",
     "LICENSE": "44c20c78882f60a18c4955ca897e393d96559fa9be297cb94e8be11167f8f713",
