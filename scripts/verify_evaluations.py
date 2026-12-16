@@ -6,6 +6,8 @@ does not measure provider quality, prove artifact authenticity, or execute a
 repair.
 """
 import argparse
+import csv
+import io
 import json
 import sys
 from pathlib import Path
@@ -14,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0,str(ROOT))
 
-from repair_proof.evaluate import evaluate
+from repair_proof.evaluate import evaluate, write_csv
 
 REPORTS=(
     (ROOT/'docs'/'evaluation-development.json',False),
@@ -64,14 +66,36 @@ def verify():
             raise ValueError(f'Evaluation report differs from current evaluator: {path.name}')
     return len(REPORTS)
 
+def verify_csv(path):
+    """Compare parsed fields, allowing either complete scope in any row order."""
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 262144:
+        raise ValueError("Expected a regular CSV file up to 256 KiB")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        header = next(reader, None)
+        rows = sorted(reader)
+    # Compare whole rows, including repeated IDs. A dict could hide duplicates.
+    for _, include_holdouts in REPORTS:
+        expected = io.StringIO(newline="")
+        write_csv(evaluate(include_holdouts), expected)
+        expected.seek(0)
+        reference = csv.reader(expected)
+        if header == next(reference) and rows == sorted(reference):
+            return len(rows)
+    raise ValueError("CSV differs from both complete offline exports")
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(
         description='Verify the tracked snapshots against the offline evaluator.',
     )
-    parser.parse_args(argv)
+    parser.add_argument("--csv", type=Path, help="also check a saved CSV export")
+    args = parser.parse_args(argv)
     try:
         count=verify()
-    except (OSError,ValueError) as error:
+        if args.csv is not None:
+            print(f"Verified CSV with {verify_csv(args.csv)} cases.")
+    except (OSError, ValueError, csv.Error) as error:
         print(f'Evaluation verification failed: {error}',file=sys.stderr)
         return 1
     print(f'Verified {count} evaluation reports.')
