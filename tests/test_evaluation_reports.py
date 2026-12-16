@@ -11,6 +11,17 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 class EvaluationReportTests(unittest.TestCase):
+ def test_holdout_export_requires_the_complete_option(self):
+  for output in ("json", "csv"):
+   with self.subTest(output=output):
+    result = subprocess.run(
+     [sys.executable, "-m", "repair_proof.evaluate", "--format", output, "--i"],
+     cwd=ROOT, capture_output=True, text=True,
+    )
+    self.assertEqual(result.returncode, 2)
+    self.assertIn("unrecognized arguments: --i", result.stderr)
+    self.assertEqual(result.stdout, "")
+
  def test_csv_matches_default_and_holdout_json(self):
   for flags in ([], ["--include-holdouts"]):
    cmd = [sys.executable, "-m", "repair_proof.evaluate", *flags]

@@ -34,8 +34,11 @@ def write_csv(report, output):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--include-holdouts", action="store_true")
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument(
+        "--include-holdouts", action="store_true",
+        help="also evaluate the authored holdouts (excluded by default)",
+    )
     parser.add_argument("--format", choices=["json", "csv"], default="json")
     args = parser.parse_args()
     report = evaluate(args.include_holdouts)
