@@ -21,14 +21,16 @@ def evaluate(include_holdouts=False):
 
 def write_csv(report, output):
     """Export authored fixture results without any proposal or log contents."""
+    # A text stream may translate LF to CRLF. Avoid adding a second CR.
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["mode", "include_holdouts", "id", "category", "holdout", "accepted",
                      "citation_ids_valid", "reasons"])
     for row in report["rows"]:
-        writer.writerow([report["mode"], report["include_holdouts"], row["id"],
-                         row["category"], row["holdout"],
-                         row["accepted"], row["citation_ids_valid"],
-                         json.dumps(row["reasons"], ensure_ascii=False)])
+        writer.writerow([
+            report["mode"], json.dumps(report["include_holdouts"]), row["id"],
+            row["category"], json.dumps(row["holdout"]), json.dumps(row["accepted"]),
+            json.dumps(row["citation_ids_valid"]), json.dumps(row["reasons"], ensure_ascii=False),
+        ])
 
 
 if __name__ == "__main__":

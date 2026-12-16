@@ -20,10 +20,24 @@ class EvaluationReportTests(unittest.TestCase):
    self.assertEqual(len(rows), report["cases"])
    for actual, expected in zip(rows, report["rows"]):
     self.assertEqual(actual["mode"], "authored_replay_policy_only")
-    self.assertEqual(actual["include_holdouts"], str(report["include_holdouts"]))
+    self.assertEqual(actual["include_holdouts"], json.dumps(report["include_holdouts"]))
     self.assertEqual(json.loads(actual["reasons"]), expected["reasons"])
-    for field in ("id", "category", "holdout", "accepted", "citation_ids_valid"):
-     self.assertEqual(actual[field], str(expected[field]))
+    for field in ("id", "category"):
+     self.assertEqual(actual[field], expected[field])
+    for field in ("holdout", "accepted", "citation_ids_valid"):
+     self.assertEqual(actual[field], json.dumps(expected[field]))
+
+ def test_csv_writes_one_record_per_line_with_windows_translation(self):
+  from repair_proof.evaluate import evaluate, write_csv
+  report = evaluate(include_holdouts=True)
+  raw = io.BytesIO()
+  with io.TextIOWrapper(raw, encoding="utf-8", newline="\r\n") as stream:
+   write_csv(report, stream)
+   stream.flush()
+   data = raw.getvalue()
+  self.assertNotIn(b"\r\r\n", data)
+  self.assertEqual(len(data.splitlines()), 1 + report["cases"])
+  self.assertNotIn(b"", data.splitlines())
 
 
  def test_csv_escapes_reason_text_and_excludes_unrelated_fields(self):

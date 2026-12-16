@@ -57,7 +57,7 @@ python scripts/verify_manifest.py
 # Verify a JSON preview packet downloaded from the local app (no network/Docker):
 python scripts/verify_packet.py /path/to/repair-proof-packet.json
 ```
-Export one row per offline fixture with `python -m repair_proof.evaluate --format csv > results.csv`. Add `--include-holdouts` to include all 20 cases. The mode column identifies authored replay. The reasons column contains a JSON array.
+Export one row per offline fixture with `python -m repair_proof.evaluate --format csv > results.csv`. Add `--include-holdouts` to include all 20 cases. The mode column identifies authored replay. Flags use lowercase JSON booleans (`true` and `false`). The reasons column contains a JSON array.
 
 When comparing two exports, match rows by `id` and check `include_holdouts` first.
 That column describes the entire run. The separate `holdout` flag describes the
