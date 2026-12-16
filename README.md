@@ -59,6 +59,12 @@ python scripts/verify_packet.py /path/to/repair-proof-packet.json
 ```
 Export one row per offline fixture with `python -m repair_proof.evaluate --format csv > results.csv`. Add `--include-holdouts` to include all 20 cases. The mode column identifies authored replay. Flags use lowercase JSON booleans (`true` and `false`). The reasons column contains a JSON array.
 
+Check a saved export with `python scripts/verify_evaluations.py --csv results.csv`.
+This verifies the tracked reports and compares every CSV field against a complete
+development or holdout-inclusive run. Row order and line endings may differ.
+Missing, duplicated or edited rows fail verification. Use a regular UTF-8 file
+up to 256 KiB.
+
 When comparing two exports, match rows by `id` and check `include_holdouts` first.
 That column describes the entire run. The separate `holdout` flag describes the
 individual fixture. A development row can occur in both exports. A change in

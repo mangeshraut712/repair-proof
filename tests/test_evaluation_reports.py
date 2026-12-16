@@ -54,6 +54,34 @@ class EvaluationReportTests(unittest.TestCase):
   self.assertEqual(len(rows), report["cases"])
   self.assertEqual(json.loads(rows[0]["reasons"]), row["reasons"])
 
+ def test_verify_csv_accepts_either_scope_and_rejects_changed_rows(self):
+  from repair_proof.evaluate import evaluate, write_csv
+  with tempfile.TemporaryDirectory() as tmp:
+   path = Path(tmp) / "results.csv"
+   def check(rows, success):
+    with path.open("w", encoding="utf-8", newline="") as stream:
+     csv.writer(stream).writerows(rows)
+    result = subprocess.run(
+     [sys.executable, "scripts/verify_evaluations.py", "--csv", str(path)],
+     cwd=ROOT, capture_output=True, text=True,
+    )
+    self.assertEqual(result.returncode, 0 if success else 1, result.stderr)
+    self.assertNotIn("Traceback", result.stderr)
+    if success:
+     self.assertIn("Verified CSV", result.stdout)
+
+   for include in (False, True):
+    stream = io.StringIO(newline="")
+    write_csv(evaluate(include), stream)
+    stream.seek(0)
+    header, *rows = csv.reader(stream)
+    check([header, *reversed(rows)], True)
+   check([], False)
+   check([header, *rows[:-1]], False)
+   check([header, rows[1], *rows[1:]], False)
+   rows[0][1] = "false"
+   check([header, *rows], False)
+
  def test_published_evaluation_reports_match_the_offline_evaluator(self):
   result=subprocess.run(
    [sys.executable,'scripts/verify_evaluations.py'],cwd=ROOT,
