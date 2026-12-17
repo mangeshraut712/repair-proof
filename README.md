@@ -3,6 +3,12 @@
 
 Choose an authored failing fixture → inspect redacted evidence → review an evidence-linked repair → independently validate the patch → optionally verify before/after in an isolated container → download the review packet.
 
+Inspect the failing input and the proposed edit before revealing the recorded exit codes. The public walkthrough cannot execute code.
+
+[Recorded mode](docs/RECORDED_MODE.md) · [Validation](docs/VALIDATION.md) · [Local installation](docs/CLEAN_INSTALL.md) · [All guides](docs/README.md)
+
+[Inspect both recorded repairs](https://mangeshraut712.github.io/repair-proof/) in the browser. The walkthrough is read-only.
+
 ## Judge quick start — no key and no model call
 [Watch the 62-second layout-fixed recorded-evidence demo](https://github.com/mangeshraut712/repair-proof/releases/tag/v0.2.0-recorded-evidence-demo). It uses two prior, separately authorized Meta proposals for newly authored synthetic fixtures; the walkthrough is recorded and makes **no fresh API call**. The November 1 release remains preserved as historical media, not this candidate's current demo link.
 
@@ -10,7 +16,7 @@ To replay the evidence locally, start the loopback app below, choose **Recorded 
 
 ## Project status and documentation
 
-Supported today: local, single-user offline replay on `127.0.0.1`. [Open Repair Proof](https://mangeshraut712.github.io/repair-proof/) for a static walkthrough of recorded evidence. Hosting the execution service is intentionally
+Supported today: local, single-user offline replay on `127.0.0.1`. Hosting the execution service is intentionally
 unsupported until the controls in [DEPLOYMENT.md](docs/DEPLOYMENT.md) are
 designed, implemented, and independently reviewed.
 
