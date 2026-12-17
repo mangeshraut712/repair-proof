@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Repair Proof · Recorded validation</title>
+    <link rel="stylesheet" href="./site.css" />
+    <script defer src="./site.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>± &nbsp;Repair Proof</b
+        ><a
+          href="https://github.com/mangeshraut712/repair-proof/blob/main/docs/RECORDED_LIVE_PROOF.json"
+          >Recorded evidence ↗</a
+        >
+      </header>
+      <section>
+        <small>REVIEW FILE &nbsp; / &nbsp; PYTHON</small>
+        <h1>Does the patch<br />fix the failure?</h1>
+        <p>
+          Inspect two recorded repairs. Compare the faulty line with the
+          proposed edit, then check the verifier’s exit codes.
+        </p>
+      </section>
+      <nav aria-label="Fixture">
+        <button>Inclusive total</button><button>First position</button>
+      </nav>
+      <div class="review">
+        <article>
+          <div class="row"><small>PATCH EXCERPT</small><code>Python</code></div>
+          <pre id="example"></pre>
+          <pre id="before"></pre>
+          <pre id="after"></pre>
+        </article>
+        <aside aria-live="polite">
+          <small>FAILURE ANALYSIS</small>
+          <h2></h2>
+          <p id="cause"></p>
+          <button id="reveal" aria-expanded="false" aria-controls="result">
+            Show recorded result ↓
+          </button>
+          <div id="result" hidden>
+            <b>Before · exit 1 &nbsp; → &nbsp; After · exit 0</b>
+            <p>
+              The recorded Docker verifier used a pinned image with networking
+              disabled. Only this fixture’s contract was checked.
+            </p>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        Read-only replay · No code runs here<a
+          href="https://github.com/mangeshraut712/repair-proof/blob/main/docs/VALIDATION.md"
+          >Validation method ↗</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>

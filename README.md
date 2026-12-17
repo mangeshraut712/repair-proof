@@ -10,8 +10,7 @@ To replay the evidence locally, start the loopback app below, choose **Recorded 
 
 ## Project status and documentation
 
-Supported today: local, single-user offline replay on `127.0.0.1`. There is no
-public deployment or live-service homepage. Public hosting is intentionally
+Supported today: local, single-user offline replay on `127.0.0.1`. [Open Repair Proof](https://mangeshraut712.github.io/repair-proof/) for a static walkthrough of recorded evidence. Hosting the execution service is intentionally
 unsupported until the controls in [DEPLOYMENT.md](docs/DEPLOYMENT.md) are
 designed, implemented, and independently reviewed.
 
