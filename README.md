@@ -156,3 +156,5 @@ Dependency reproducibility: earlier specialized-cloud package pins were invalid 
 
 ## Repeatable recorded Meta demo — no new API call
 Choose **Recorded Meta proof** with Inclusive total or First position. These are the exact two stored, schema-validated parsed proposals from the prior authorized Meta run—not authored replay and not fresh inference. The UI shows provenance/model/hashes and separates historical Docker proof from current verification (initially NOT RUN). No key is needed. See [RECORDED_MODE.md](docs/RECORDED_MODE.md). Live runner/budget controls and direct-pin/optional-constraint installation caveats are unchanged.
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
