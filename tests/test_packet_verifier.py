@@ -232,9 +232,14 @@ class PacketVerifierTests(unittest.TestCase):
 
     def test_unparseable_json_is_a_clean_rejection(self):
         """Hostile-but-small packets must raise PacketVerificationError, not RecursionError/ValueError."""
+        # Exercise the interpreter limit even when the environment disables it.
+        self.addCleanup(sys.set_int_max_str_digits, sys.get_int_max_str_digits())
+        sys.set_int_max_str_digits(sys.int_info.default_max_str_digits)
         cases = {
             'deeply nested': b'[' * 60000,
-            'oversized integer literal': b'{"x": ' + b'9' * 5000 + b'}',
+            'invalid bytes': b'\xff',
+            'invalid syntax': b'{',
+            'oversized integer literal': b'{"x": ' + b'9' * (sys.int_info.default_max_str_digits + 1) + b'}',
         }
         for label, content in cases.items():
             with self.subTest(label), tempfile.TemporaryDirectory() as directory:
@@ -244,5 +249,7 @@ class PacketVerifierTests(unittest.TestCase):
                     packet_verifier.verify_packet_file(path)
                 if label == 'deeply nested':
                     self.assertEqual(str(caught.exception), 'Packet JSON is nested too deeply')
+                elif label == 'oversized integer literal':
+                    self.assertEqual(str(caught.exception), 'Packet JSON contains an unsupported value')
                 else:
                     self.assertEqual(str(caught.exception), 'Packet file is not valid UTF-8 JSON')

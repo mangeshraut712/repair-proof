@@ -210,9 +210,11 @@ def verify_packet_file(path):
         raise
     except RecursionError as error:
         raise PacketVerificationError('Packet JSON is nested too deeply') from error
-    except (OSError, ValueError) as error:
-        # ValueError covers UnicodeDecodeError, JSONDecodeError and the int digit limit.
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise PacketVerificationError('Packet file is not valid UTF-8 JSON') from error
+    except ValueError as error:
+        # Includes integer literals beyond the interpreter's digit limit.
+        raise PacketVerificationError('Packet JSON contains an unsupported value') from error
     finally:
         os.close(descriptor)
     verify_packet(packet)
