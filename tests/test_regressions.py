@@ -19,6 +19,27 @@ class RegressionTests(unittest.TestCase):
                 self.assertNotIn('hunter2', text)
                 self.assertIn('[REDACTED]@', text)
 
+    def test_empty_username_url_credentials_are_redacted(self):
+        cases = (
+            ('redis://:secretpw@cache:6379', 'secretpw', 'redis://[REDACTED]@cache:6379'),
+            ('REDIS://:secretpw@cache:6379', 'secretpw', 'REDIS://[REDACTED]@cache:6379'),
+            ('rediss://:otherpw@host/0', 'otherpw', 'rediss://[REDACTED]@host/0'),
+        )
+        for url, secret, redacted in cases:
+            with self.subTest(url=url):
+                text = ' '.join(line['text'] for line in evidence('connect ' + url + '\n'))
+                self.assertNotIn(secret, text)
+                self.assertIn(redacted, text)
+
+    def test_non_credential_urls_are_left_unchanged(self):
+        for url in (
+            'https://example.com:8080/path',
+            'mailto:user@example.com',
+            'https://example.com/a:b@c',
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(evidence('connect ' + url + '\n')[0]['text'], 'connect ' + url)
+
     def test_redaction_preserves_adjacent_prefixes(self):
         for prefix in ('source_', '2', 'node:'):
             raw = prefix + 'https://sample:placeholder@example.test/path'
