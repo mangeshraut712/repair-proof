@@ -4,7 +4,7 @@ Budget estimates depend on documented tokenizer/overhead assumptions, not a
 provider billing hard cap. Existing ledgers are NEVER resumed or overwritten.
 """
 import argparse
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, localcontext
 import json
 import os
 from pathlib import Path
@@ -24,6 +24,12 @@ class BudgetError(Exception):
 
 def _money(value):
     return format(value,'.6f')
+
+def _usage_upper(value):
+    # Keep the six-decimal upper estimate conservative without rounding the accumulator.
+    with localcontext() as context:
+        context.rounding = ROUND_CEILING
+        return _money(value)
 
 def _save(path,ledger):
     # Persist pending reservation durably before any external request.
@@ -88,8 +94,8 @@ def run(path,fixture_ids,*,client=None,approved=False,budget_usd='1.00',max_call
                 _save(path,ledger);break
             cost=(INPUT_PRICE*inputs+OUTPUT_PRICE*outputs)/Decimal(1000000)
             actual+=cost
-            attempt.update(input_tokens=inputs,output_tokens=outputs,usage_cost_upper_usd=_money(cost),latency_ms=metrics.get('latency_ms'))
-            ledger['usage_cost_upper_usd']=_money(actual)
+            attempt.update(input_tokens=inputs,output_tokens=outputs,usage_cost_upper_usd=_usage_upper(cost),latency_ms=metrics.get('latency_ms'))
+            ledger['usage_cost_upper_usd']=_usage_upper(actual)
             if inputs>INPUT_TOKEN_CEILING or outputs>MAX_OUTPUT_TOKENS or actual>budget:
                 attempt['status']='ceiling_exceeded';ledger.update(status='halted',halt_reason='Observed usage exceeds conservative assumptions; stop and reconcile. No retries.')
                 _save(path,ledger);break

@@ -75,3 +75,15 @@ class LiveEvalTests(unittest.TestCase):
  def test_output_cap_violation_halts(self):
   c=FakeClient({'input_tokens':100,'output_tokens':2401});d=run(self.path,['inclusive-total','first-position'],client=c,approved=True)
   self.assertEqual(d['status'],'halted');self.assertEqual(c.calls,1)
+
+ def test_usage_upper_estimates_round_up_after_aggregation(self):
+  # Each request costs 976.25 microdollars at the ledger's uncached rates.
+  client = FakeClient({'input_tokens': 101, 'output_tokens': 200})
+  ledger = run(self.path, ['inclusive-total', 'first-position'], client=client, approved=True)
+  with self.subTest(scope='attempts'):
+   self.assertEqual([a['usage_cost_upper_usd'] for a in ledger['attempts']],
+                    ['0.000977', '0.000977'])
+  with self.subTest(scope='subtotal'):
+   self.assertEqual(ledger['usage_cost_upper_usd'], '0.001953')
+  self.assertEqual(ledger['reserved_usd'], '0.102320')
+  self.assertIsNone(ledger['billed_cost_usd'])
