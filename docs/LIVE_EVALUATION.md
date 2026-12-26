@@ -30,5 +30,7 @@ The ledger stores observed input/output token counts, latency, proposal and inde
 
 `usage_cost_upper_usd` is a subtotal calculated from observed token counts at **uncached** Standard prices, not actual billed dollars (cached input may cost less). `billed_cost_usd` stays null; `usage_complete=false` means unknown exposure remains and the subtotal must not be treated as total cost. Conservative `reserved_usd` is separate. Reasoning output is not subtracted from completion tokens. A successful policy verdict is not evidence of repair correctness; Docker execution and semantic citation review are separate steps.
 
+The ledger rounds each observed usage estimate up to six decimal places in USD. It adds unrounded estimates before rounding the subtotal, so the subtotal can be slightly lower than the sum of the displayed attempts.
+
 ## Limits
 Local batch limits cannot govern concurrent callers, other ledger filenames, direct API use or provider billing changes. Run only one approved batch with one dedicated key. CLI exit status 0 means the selected request/usage workflow completed, **not** that all proposed repairs passed policy or tests. Status 2 means refused or halted; do not auto-retry from shell/CI. The web UI does not invoke Meta: it refuses live previews even when a process has a key, so the CLI is the only application route for this bounded evaluation.
