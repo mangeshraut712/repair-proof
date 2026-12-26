@@ -7,6 +7,7 @@ A repeatable demonstration of two prior real Meta proposals, without another API
 3. Preview shows **Recorded prior Meta response — no API call**, actual stored parsed proposal, fresh independent policy check, model and artifact/proposal hashes.
 4. Expand **Historical recorded proof — not current verification** to inspect the prior before=1/after=0 Docker record and recorded usage estimate.
 5. Current execution starts **NOT RUN**. Only an enabled, available local sandbox can perform a new verification. Otherwise it remains preview-only. Historical success never changes current execution status.
+   During a retry the current result reads **PENDING**. If the request fails, it reads **UNKNOWN**. Previous execution details and packet downloads are hidden until a verification response arrives or you load a new preview. The historical record remains available separately.
 6. Download JSON/Markdown: provenance and historical record travel with the review packet.
 7. To independently check a downloaded JSON preview packet against this source release, run `python scripts/verify_packet.py path/to/packet.json`. It accepts only a bounded regular file and an unexecuted Recorded or Authored replay preview; it recomputes fixture/evidence/proposal/policy/hash fields and fails closed if historical proof is relabeled as current execution.
 

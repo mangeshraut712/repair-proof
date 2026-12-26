@@ -115,6 +115,7 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
       ? 'Offline packet checker supports this unexecuted preview JSON only.'
       : 'This packet records a current verification attempt. It remains downloadable, but the offline packet checker intentionally supports unexecuted previews only.');
     const id = encodeURIComponent(packet.id);
+    document.querySelector('.downloads').hidden = false;
     $('download-md').href = `/api/packet/${id}?format=markdown`;
     $('download-json').href = `/api/packet/${id}?format=json`;
     busy(false);
@@ -145,11 +146,30 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     } catch (error) { fail(error); status('Preview did not complete. Any displayed packet is from the previous successful request.'); }
     finally { busy(false); }
   });
+  function verificationWithoutResult(label, message) {
+    badge('verification-badge', label, 'pending');
+    railStage('execution', label, message, 'pending');
+    setText('verification-reason', message);
+    setText('verify', 'Run isolated verification →');
+    $('execution-details').hidden = true;
+    setText('execution-record', '');
+    // A retry updates the same packet on the server. Its download can
+    // differ from the last response even if this request never returns.
+    document.querySelector('.downloads').hidden = true;
+    $('download-md').removeAttribute('href');
+    $('download-json').removeAttribute('href');
+    setText('packet-checker-note', 'Downloads resume after a verification response or a new preview.');
+  }
   $('verify').addEventListener('click', async () => {
     if (state.busy || !state.sandbox || !state.packet || !state.packet.policy.accepted) return;
     $('error').hidden = true; busy(true); status('Requesting isolated before-and-after verification…');
+    verificationWithoutResult('PENDING', 'Waiting for the current verification result.');
     try { render(await request('/api/verify', { proposal_id: state.packet.id })); status('Verification request completed. See the recorded execution status below.'); }
-    catch (error) { fail(error); status('Verification request failed. No new execution result is assumed.'); }
+    catch (error) {
+      verificationWithoutResult('UNKNOWN', 'No result was received for this attempt. Retry or load a new preview.');
+      fail(error);
+      status('Verification request failed. No new execution result is assumed.');
+    }
     finally { busy(false); }
   });
   request('/api/fixtures').then((data) => {
