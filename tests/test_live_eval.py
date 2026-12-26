@@ -87,3 +87,22 @@ class LiveEvalTests(unittest.TestCase):
    self.assertEqual(ledger['usage_cost_upper_usd'], '0.001953')
   self.assertEqual(ledger['reserved_usd'], '0.102320')
   self.assertIsNone(ledger['billed_cost_usd'])
+
+ def test_ledger_preserves_the_approved_budget_without_rounding(self):
+  import json
+  for amount, expected in [('0.0999999', '0.0999999'), ('0.0511601', '0.0511601'),
+                           ('1.00', '1.000000'), ('0.051160', '0.051160')]:
+   with self.subTest(amount=amount):
+    path = self.path.with_name(amount + '.json')
+    client = FakeClient()
+    result = run(path, ['inclusive-total'], client=client, approved=True, budget_usd=amount)
+    self.assertEqual(json.loads(path.read_text())['approved_budget_usd'], expected)
+    self.assertEqual(result['reserved_usd'], '0.051160')
+    self.assertEqual(client.calls, 1)
+
+ def test_budget_just_below_reservation_is_still_refused(self):
+  client = FakeClient()
+  with self.assertRaises(BudgetError):
+   run(self.path, ['inclusive-total'], client=client, approved=True, budget_usd='0.0511599')
+  self.assertFalse(self.path.exists())
+  self.assertEqual(client.calls, 0)
