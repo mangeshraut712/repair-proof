@@ -25,6 +25,11 @@ class BudgetError(Exception):
 def _money(value):
     return format(value,'.6f')
 
+def _approved_amount(value):
+    # Keep the ledger's usual six places only when they represent the approval exactly.
+    displayed = _money(value)
+    return displayed if Decimal(displayed) == value else format(value, 'f')
+
 def _usage_upper(value):
     # Keep the six-decimal upper estimate conservative without rounding the accumulator.
     with localcontext() as context:
@@ -71,7 +76,7 @@ def run(path,fixture_ids,*,client=None,approved=False,budget_usd='1.00',max_call
     os.close(fd)
     try:
         if path.exists() or path.is_symlink():raise BudgetError('Ledger appeared while acquiring lock; no request sent')
-        ledger={'version':1,'mode':'live_synthetic_only','model':'muse-spark-1.3','status':'ready','approved_budget_usd':_money(budget),'max_calls':max_calls,'automatic_retries':0,'request_byte_cap':MAX_REQUEST_BYTES,'assumed_input_token_ceiling':INPUT_TOKEN_CEILING,'output_token_cap':MAX_OUTPUT_TOKENS,'input_usd_per_million':str(INPUT_PRICE),'output_usd_per_million':str(OUTPUT_PRICE),'reserved_usd':'0.000000','usage_cost_upper_usd':'0.000000','billed_cost_usd':None,'usage_complete':False,'attempts':[],'billing_limit_notice':'Conservative local estimate, conditional on tokenization/protocol and provider output-cap assumptions. NOT a provider billing hard cap.'}
+        ledger={'version':1,'mode':'live_synthetic_only','model':'muse-spark-1.3','status':'ready','approved_budget_usd':_approved_amount(budget),'max_calls':max_calls,'automatic_retries':0,'request_byte_cap':MAX_REQUEST_BYTES,'assumed_input_token_ceiling':INPUT_TOKEN_CEILING,'output_token_cap':MAX_OUTPUT_TOKENS,'input_usd_per_million':str(INPUT_PRICE),'output_usd_per_million':str(OUTPUT_PRICE),'reserved_usd':'0.000000','usage_cost_upper_usd':'0.000000','billed_cost_usd':None,'usage_complete':False,'attempts':[],'billing_limit_notice':'Conservative local estimate, conditional on tokenization/protocol and provider output-cap assumptions. NOT a provider billing hard cap.'}
         reserved=Decimal(0);actual=Decimal(0)
         _save(path,ledger)
         for fid in fixture_ids:
