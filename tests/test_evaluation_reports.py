@@ -171,3 +171,24 @@ class EvaluationReportTests(unittest.TestCase):
       'Evaluation verification failed: Evaluation report differs from current evaluator: evaluation-development.json\n',
      )
      row[field]=original
+
+ def test_snapshot_rejects_conflicting_fields_in_one_object(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp)
+   for name in ('docs','repair_proof','scripts'):
+    shutil.copytree(ROOT/name, root/name)
+   snapshot=root/'docs'/'evaluation-development.json'
+   original=json.dumps(json.loads(snapshot.read_text(encoding='utf-8')))
+   for field, conflicting in (('"accepted": true', '"accepted": false'),
+                              ('"include_holdouts": false', '"include_holdouts": true')):
+    with self.subTest(field=field):
+     conflict=f'{conflicting}, {field}'
+     self.assertIn(field, original)
+     snapshot.write_text(original.replace(field, conflict, 1),encoding='utf-8')
+     result=subprocess.run(
+      [sys.executable,'scripts/verify_evaluations.py'],cwd=root,
+      capture_output=True,text=True,
+     )
+     self.assertEqual(result.returncode,1,result.stdout)
+     self.assertIn('Duplicate field in evaluation report: evaluation-development.json',result.stderr)
+     self.assertEqual(result.stdout,'')

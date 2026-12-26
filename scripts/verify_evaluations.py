@@ -30,8 +30,16 @@ NULL_METRICS=(
 def read_report(path):
     if path.is_symlink() or not path.is_file() or path.stat().st_size>262144:
         raise ValueError(f'Unsafe evaluation report: {path.name}')
+
+    def unique_fields(pairs):
+        # A normal JSON decode silently keeps only the last value for each key.
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError(f'Duplicate field in evaluation report: {path.name}')
+        return fields
+
     try:
-        report=json.loads(path.read_text(encoding='utf-8'))
+        report=json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
     except (OSError,json.JSONDecodeError) as error:
         raise ValueError(f'Unreadable evaluation report: {path.name}') from error
     if not isinstance(report,dict):
