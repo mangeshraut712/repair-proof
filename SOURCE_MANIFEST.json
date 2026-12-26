@@ -22,7 +22,7 @@
     "docs/PROVENANCE.md": "8f7168131c0236e19a98a901f01427f77e361b68de65d897865bc6bd9ef3a26a",
     "docs/README.md": "f7e26b83c5e60adacfd2c273a257d4dd99645add1ac0798a127656d69c4fae38",
     "docs/RECORDED_LIVE_PROOF.json": "eeb08ec01ab6c25b4862570f8bea2008369a5ae1248b143d74a683aa5ec8ea82",
-    "docs/RECORDED_MODE.md": "31724ee1ffb316111ed69b6700c00ebdfb57d4b7a7e9d3c3ea1e08aa48e40944",
+    "docs/RECORDED_MODE.md": "c9316cd25f4cfd5c2678db87cfbd30e06af44e000fb9b43f89df6b41604a4d30",
     "docs/SECURITY.md": "981fc48164d594d7f838d53f52aa7988ab0afdac26945709fc002528a33265a5",
     "docs/VALIDATION.md": "bab9a2b114f0186e475e712b5184539ff0db9ce06d587af4eaad29ffb591e9ea",
     "docs/evaluation-all.json": "06bc811d7106722696fd4c39d6d5394884a0f556b7e9b7a9901517bc918bf043",
@@ -45,7 +45,7 @@
     "repair_proof/verifier.py": "4b166c2c335819e3636db068706a38bf9b339609ab29d00f9e10d7b7e608a257",
     "requirements.lock": "0a56ddf0feb36db4982aae8d4cf10aabb7e0380367a2e26eca183f1c3979bd34",
     "requirements.txt": "9453229cfb0492cd5f31217178bc5ef22fededff950fbaf6b0e237c513f568b8",
-    "scripts/browser_qa.py": "bcb24b1c85acfa1282b0df8d8c7a534e2569774d28042083975c5a67237ff2d1",
+    "scripts/browser_qa.py": "b11c8a63997b1a26e636c235555d2ed390ed7cb39673e449a863f781d350edc5",
     "scripts/verify_evaluations.py": "d25292c5c2bc18ab58d9c0fdb2b9271789f8266f9d6182666f30717664f72835",
     "scripts/verify_manifest.py": "27c21d6755ea4585bbddc55d94829cb290ba152699cdd24e2f4dfe0dc3bca799",
     "scripts/verify_packet.py": "875f53fbbbf13d74efa602d8edb148762ed389d87d1cba81b488b72d8c0973b9",
@@ -64,7 +64,7 @@
     "tests/test_regressions.py": "ec79023ae65b68955b284686a15bb6b392064a5dbf7c138e91f24c1272e017ec",
     "tests/test_source_manifest_cli.py": "b0ff04023022e7c14d60d58dcb98c289c77c8f7ea0428a46b6ca4387470b8a2d",
     "tests/test_verifier.py": "c2a32548136b6836b51da54adcb268b84fb8d8575e8b57c99f8aebdcbf50ec39",
-    "web/app.js": "48c1c96dd4444dc1a3858713ac080a77a264e5c550874b4589824ecc86d76789",
+    "web/app.js": "d8f8a08c98ebfb01c7ffc7446cd77069d15d1d5bacd644857f1e85b113809dbb",
     "web/index.html": "e86d770be8546424afc292315f7e88428837dde5147607e72c339897008aa2b6",
     "web/style.css": "aaa57e309ccfb032302a1c9a0e53dbf6df020aed6236dce37d50b2454f9fdfc2"
   }

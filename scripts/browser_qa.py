@@ -17,6 +17,8 @@ packet={'id':'qa-id','fixture':{'id':'one','title':'Boundary case','category':'r
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True)
  page=browser.new_page(viewport={'width':1440,'height':1100}); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
+ def recorded_packet():
+  return {**packet,'mode':'recorded','provenance':'Recorded prior Meta response — no API call','recorded_proof':{'model':'muse-spark-1.3','artifact_sha256':'a'*64,'proposal_sha256':'b'*64,'previous_verification':{'status':'verified','historical':True},'untrusted_text':'<script>window.injected=true</script>'}}
  def api(route):
   url=route.request.url
   if url.endswith('/api/fixtures'): result={'fixtures':[packet['fixture'],{'id':'unsupported','title':'No stored response','category':'repairable','holdout':False}],'live_enabled':False,'sandbox_enabled':False,'recorded_fixture_ids':['one']}
@@ -25,7 +27,7 @@ with sync_playwright() as p:
    body=json.loads(route.request.post_data or '{}')
    result=packet
    if body.get('mode')=='recorded':
-    result={**packet,'mode':'recorded','provenance':'Recorded prior Meta response — no API call','recorded_proof':{'model':'muse-spark-1.3','artifact_sha256':'a'*64,'proposal_sha256':'b'*64,'previous_verification':{'status':'verified','historical':True},'untrusted_text':'<script>window.injected=true</script>'}}
+    result=recorded_packet()
   route.fulfill(status=200,content_type='application/json',body=json.dumps(result))
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
@@ -77,6 +79,44 @@ with sync_playwright() as p:
  page.click('#verify');page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
+ # A failed rerun must not display an earlier success as the current result.
+ for width in (1440, 320):
+  page.set_viewport_size({'width':width,'height':900})
+  success={**recorded_packet(),'verification':{'status':'verified','reason':'Synthetic success','before':{'exit_code':1},'after':{'exit_code':0}}}
+  page.route('**/api/verify',lambda route: route.fulfill(json=success),times=1)
+  page.click('#verify')
+  page.wait_for_function("document.getElementById('verification-badge').textContent === 'VERIFIED'")
+  assert page.locator('#execution-details').is_visible()
+  def proof_state():
+   return (page.locator('#verification-badge').inner_text(),page.locator('#rail-execution-state').inner_text(),
+           page.locator('#execution-details').is_visible(),page.locator('#download-json').get_attribute('href'),
+           page.locator('#download-md').get_attribute('href'))
+  pending=[]
+  def interrupt_verification(route):
+   pending.append(proof_state())
+   route.fulfill(status=503,json={'detail':'Synthetic service interruption'})
+  page.route('**/api/verify',interrupt_verification,times=1)
+  page.click('#verify')
+  page.wait_for_selector('#error:not([hidden])')
+  assert pending == [('PENDING','PENDING',False,None,None)], pending
+  assert proof_state() == ('UNKNOWN','UNKNOWN',False,None,None)
+  assert page.locator('#verify').is_enabled()
+  assert page.locator('#policy-badge').inner_text()=='ACCEPTED'
+  assert page.locator('#recorded-summary-panel').is_visible()
+  assert page.locator('#execution-record').text_content()==''
+  assert page.locator('.downloads').is_hidden()
+  if width==320:
+   page.click('#preview')
+   page.wait_for_function("document.getElementById('verification-badge').textContent === 'NOT RUN'")
+   assert page.locator('#download-json').is_visible()
+  page.click('#verify')
+  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+  assert page.locator('#download-json').get_attribute('href')=='/api/packet/qa-id?format=json'
+  assert page.locator('#download-md').get_attribute('href')=='/api/packet/qa-id?format=markdown'
+  assert page.locator('#error').is_hidden()
+  assert page.locator('#download-json').is_visible()
+  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ page.set_viewport_size({'width':1440,'height':1100})
  page.screenshot(path='/tmp/repair-proof-desktop.png',full_page=True)
  page.set_viewport_size({'width':320,'height':844});page.screenshot(path='/tmp/repair-proof-mobile.png',full_page=True)
  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -85,6 +125,6 @@ with sync_playwright() as p:
  assert page.locator('#verify').is_disabled()
  assert page.locator('#rail-execution-state').inner_text()=='BLOCKED — NOT EXECUTED'
  assert not errors, errors
- print('PASS: replay provenance, live lock, disabled sandbox capability, recorded provenance/history separation and unsupported selection, XSS-safe evidence, sandbox-unavailable state, rejection blocks verify, mobile overflow, JS console.')
+ print('PASS: replay provenance, live lock, disabled sandbox capability, recorded provenance/history separation and unsupported selection, XSS-safe evidence, sandbox-unavailable state, verification retry and download recovery, rejection blocks verify, mobile overflow, JS console.')
  browser.close()
 server.shutdown()
