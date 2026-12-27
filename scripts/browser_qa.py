@@ -22,7 +22,7 @@ with sync_playwright() as p:
  def api(route):
   url=route.request.url
   if url.endswith('/api/fixtures'): result={'fixtures':[packet['fixture'],{'id':'unsupported','title':'No stored response','category':'repairable','holdout':False}],'live_enabled':False,'sandbox_enabled':False,'recorded_fixture_ids':['one']}
-  elif url.endswith('/api/verify'): result={**packet,'verification':{'status':'unavailable','reason':'Isolation unavailable; execution refused.'}}
+  elif url.endswith('/api/verify'): result={**recorded_packet(),'id':route.request.post_data_json['proposal_id'],'verification':{'status':'unavailable','reason':'Isolation unavailable; execution refused.'}}
   else:
    body=json.loads(route.request.post_data or '{}')
    result=packet
@@ -80,6 +80,15 @@ with sync_playwright() as p:
  page.locator('#recorded-details summary').click()
  assert '<script>' in page.locator('#recorded-record').inner_text()
  assert page.evaluate('window.injected') is None
+ # An incomplete retry must not mix a new case title with the previous evidence and downloads.
+ for change in ({'proposal':None}, {'policy':None}, {'evidence':[None]}, {'recorded_proof':None}):
+  partial={**recorded_packet(),'id':'partial','fixture':{**packet['fixture'],'title':'Partial result'},**change}
+  page.route('**/api/preview',lambda route: route.fulfill(json=partial),times=1)
+  page.click('#preview')
+  page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
+  assert page.locator('#error').is_visible()
+  assert page.locator('#case-title').inner_text()=='Boundary case'
+  assert page.locator('#download-json').get_attribute('href')=='/api/packet/qa-id?format=json'
  page.check('input[value=replay]');page.click('#preview')
  page.wait_for_function("document.getElementById('source-badge').textContent === 'AUTHORED REPLAY'")
  assert page.locator('#rail-source-state').inner_text()=='AUTHORED REPLAY'
@@ -121,9 +130,20 @@ with sync_playwright() as p:
  page.unroute('**/api/verify')
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
+ # A response for a different proposal cannot verify this one.
+ other={**recorded_packet(),'id':'other','verification':{'status':'verified'}}
+ page.route('**/api/verify',lambda route: route.fulfill(json=other),times=1)
+ page.click('#verify')
+ page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
+ assert page.locator('#verification-badge').inner_text()=='UNKNOWN'
+ assert page.locator('#download-json').get_attribute('href') is None
+ assert page.locator('#verify').is_enabled()
  # A failed rerun must not display an earlier success as the current result.
  for width in (1440, 320):
   page.set_viewport_size({'width':width,'height':900})
+  # Start each viewport with the ordinary packet, not the replacement from the prior case.
+  page.click('#preview')
+  page.wait_for_function("document.getElementById('download-json').getAttribute('href') === '/api/packet/qa-id?format=json'")
   success={**recorded_packet(),'verification':{'status':'verified','reason':'Synthetic success','before':{'exit_code':1},'after':{'exit_code':0}}}
   page.route('**/api/verify',lambda route: route.fulfill(json=success),times=1)
   page.click('#verify')
@@ -174,6 +194,7 @@ with sync_playwright() as p:
    page.click('#verify')
   assert fresh.value.post_data_json['proposal_id']=='fresh-id'
   page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+  assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
  page.set_viewport_size({'width':1440,'height':1100})
  page.screenshot(path='/tmp/repair-proof-desktop.png',full_page=True)
  page.set_viewport_size({'width':320,'height':844});page.screenshot(path='/tmp/repair-proof-mobile.png',full_page=True)

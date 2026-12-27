@@ -78,7 +78,23 @@
       railStage('execution', String(verification.status).replaceAll('_', ' ').toUpperCase(), verification.reason || 'No execution proof was provided.', 'bad');
     }
   }
-  function render(packet) {
+  function render(packet, expectedId = null) {
+    // Check the entire display contract before replacing the last usable review.
+    const text = value => typeof value === 'string' && value.trim().length > 0;
+    const strings = values => Array.isArray(values) && values.every(text);
+    const proof = packet?.recorded_proof;
+    if (!text(packet?.id) || (expectedId !== null && packet.id !== expectedId) ||
+        packet.fixture?.id !== $('fixture').value || !text(packet.fixture.title) ||
+        packet.mode !== selectedMode() || !text(packet.provenance) ||
+        !Array.isArray(packet.evidence) || !packet.evidence.length ||
+        !packet.evidence.every(line => text(line?.id) && typeof line.text === 'string') ||
+        !text(packet.proposal?.diagnosis) || !strings(packet.proposal.evidence_ids) ||
+        typeof packet.policy?.accepted !== 'boolean' || !strings(packet.policy.reasons) ||
+        typeof packet.policy.diff !== 'string' || !text(packet.verification?.status) ||
+        (packet.mode === 'recorded' && (!text(proof?.model) || !text(proof.artifact_sha256) || !text(proof.proposal_sha256)))) {
+      throw new Error('The response is incomplete or belongs to a different review. Please retry.');
+    }
+    const id = encodeURIComponent(packet.id);
     state.packet = packet;
     $('empty').hidden = true; $('results').hidden = false;
     setText('case-title', packet.fixture.title);
@@ -122,7 +138,6 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     setText('packet-checker-note', checkerSupportsPacket
       ? 'Offline packet checker supports this unexecuted preview JSON only.'
       : 'This packet records a current verification attempt. It remains downloadable, but the offline packet checker intentionally supports unexecuted previews only.');
-    const id = encodeURIComponent(packet.id);
     document.querySelector('.downloads').hidden = false;
     $('download-md').href = `/api/packet/${id}?format=markdown`;
     $('download-json').href = `/api/packet/${id}?format=json`;
@@ -187,7 +202,11 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     if (state.busy || !state.sandbox || !state.packet || !state.packet.policy.accepted) return;
     $('error').hidden = true; busy(true, true); status('Requesting isolated before-and-after verification…');
     verificationWithoutResult('PENDING', 'Waiting for the current verification result.');
-    try { render(await request('/api/verify', { proposal_id: state.packet.id })); status('Verification request completed. See the recorded execution status below.'); }
+    try {
+      const proposalId = state.packet.id;
+      render(await request('/api/verify', { proposal_id: proposalId }), proposalId);
+      status('Verification request completed. See the recorded execution status below.');
+    }
     catch (error) {
       if (error.status === 404) {
         // The in-memory packet is gone. Retrying its ID cannot restore it.
