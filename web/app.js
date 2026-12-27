@@ -166,15 +166,20 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
   }
   // Space and pointer clicks can finish after the response clears busy.
   // Block the original press without moving focus or delaying a fresh retry.
-  $('verify').addEventListener('keydown', (event) => {
-    if ((event.key === ' ' || event.key === 'Enter') && (state.busy || event.repeat)) {
-      event.preventDefault();
-    }
-  });
-  let pointerStartedBusy = false;
-  $('verify').addEventListener('pointerdown', () => { pointerStartedBusy = state.busy; });
+  for (const button of [$('preview'), $('verify')]) {
+    button.addEventListener('keydown', (event) => {
+      if ((event.key === ' ' || event.key === 'Enter') && (state.busy || event.repeat)) {
+        event.preventDefault();
+      }
+    });
+    let pointerStartedBusy = false;
+    button.addEventListener('pointerdown', () => { pointerStartedBusy = state.busy; });
+    button.addEventListener('click', (event) => {
+      if (event.detail > 0 && pointerStartedBusy) event.preventDefault();
+    });
+  }
   $('verify').addEventListener('click', async (event) => {
-    if (event.detail > 0 && pointerStartedBusy) return;
+    if (event.defaultPrevented) return;
     if (state.busy || !state.sandbox || !state.packet || !state.packet.policy.accepted) return;
     $('error').hidden = true; busy(true, true); status('Requesting isolated before-and-after verification…');
     verificationWithoutResult('PENDING', 'Waiting for the current verification result.');
