@@ -164,7 +164,17 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     $('download-json').removeAttribute('href');
     setText('packet-checker-note', 'Downloads resume after a verification response or a new preview.');
   }
-  $('verify').addEventListener('click', async () => {
+  // Space and pointer clicks can finish after the response clears busy.
+  // Block the original press without moving focus or delaying a fresh retry.
+  $('verify').addEventListener('keydown', (event) => {
+    if ((event.key === ' ' || event.key === 'Enter') && (state.busy || event.repeat)) {
+      event.preventDefault();
+    }
+  });
+  let pointerStartedBusy = false;
+  $('verify').addEventListener('pointerdown', () => { pointerStartedBusy = state.busy; });
+  $('verify').addEventListener('click', async (event) => {
+    if (event.detail > 0 && pointerStartedBusy) return;
     if (state.busy || !state.sandbox || !state.packet || !state.packet.policy.accepted) return;
     $('error').hidden = true; busy(true, true); status('Requesting isolated before-and-after verification…');
     verificationWithoutResult('PENDING', 'Waiting for the current verification result.');

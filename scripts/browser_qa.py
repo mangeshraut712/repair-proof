@@ -89,10 +89,31 @@ with sync_playwright() as p:
  page.keyboard.press('Enter')
  assert len(pending_verifications) == 1
  api(pending_verifications[0])
- page.unroute('**/api/verify')
  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
  assert page.evaluate('document.activeElement.id') == 'verify'
  assert page.locator('#verify').is_enabled()
+ # Releasing a press made while busy must not start another attempt.
+ for key in ('Space', 'Enter', 'pointer'):
+  with page.expect_request('**/api/verify'):
+   page.locator('#verify').press('Enter')
+  route = pending_verifications[-1]
+  if key == 'pointer':
+   page.locator('#verify').scroll_into_view_if_needed()
+   box = page.locator('#verify').bounding_box()
+   page.mouse.move(box['x'] + box['width']/2, box['y'] + box['height']/2)
+   page.mouse.down()
+  else:
+   page.keyboard.down(key)
+  api(route)
+  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+  if key == 'pointer':
+   page.mouse.up()
+  else:
+   if key == 'Enter': page.keyboard.down(key)  # auto-repeat
+   page.keyboard.up(key)
+  assert page.locator('#verification-badge').inner_text() == 'UNAVAILABLE', key
+ assert len(pending_verifications) == 4
+ page.unroute('**/api/verify')
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
  # A failed rerun must not display an earlier success as the current result.
