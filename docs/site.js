@@ -21,6 +21,12 @@ function reveal(open) {
   $("#reveal").textContent = open
     ? "Hide recorded result ↑"
     : "Show recorded result ↓";
+  if (open) {
+    // Reveal the result without pushing the button or its focus ring offscreen.
+    const overflow = $("#result").getBoundingClientRect().bottom - window.innerHeight;
+    const room = $("#reveal").getBoundingClientRect().top - 6;
+    if (overflow > 0) window.scrollBy(0, Math.min(Math.ceil(overflow), Math.floor(room)));
+  }
 }
 function load(i) {
   const [input, before, after, heading, reason] = cases[i];

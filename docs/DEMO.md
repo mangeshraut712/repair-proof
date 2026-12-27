@@ -20,3 +20,12 @@ current-live-inference mode.
 
 ## Preferred repeatable UI walkthrough (recorded mode)
 Select Inclusive total → **Recorded Meta proof** → Preview. Say: “This is a recorded prior Meta response; no API call is happening.” Show the stored proposal/diff, current independent policy and model/hash provenance. Expand the clearly historical proof disclosure to show the prior real Docker before1/after0 results; point out current verification is NOT RUN. If an approved local sandbox is enabled, run a new verification and label only that fresh result current. Otherwise explain preview-only. Switch to First position for the second real recorded proposal. Use **Authored replay**, explicitly relabeled, for an adversarial example; no recorded adversarial response exists. Download the packet with both historical provenance and current status. Never invent unavailable timestamps/provider IDs/raw bodies.
+
+## Check the read-only walkthrough
+
+Open the [static walkthrough](index.html) on a narrow screen. Scroll until
+**Show recorded result** is just above the bottom edge. Activate it and
+check that the recorded exit codes are visible without another scroll.
+Switch fixtures and confirm the result is hidden again. Repeat using the
+keyboard and enlarged text. Check that the focused disclosure stays visible
+even if the full explanation needs another scroll.
