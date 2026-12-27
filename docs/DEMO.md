@@ -27,4 +27,5 @@ Open the [static walkthrough](index.html) on a narrow screen. Scroll until
 **Show recorded result** is just above the bottom edge. Activate it and
 check that the recorded exit codes are visible without another scroll.
 Switch fixtures and confirm the result is hidden again. Repeat using the
-keyboard and check that focus stays on the disclosure when it opens.
+keyboard and enlarged text. Check that the focused disclosure stays visible
+even if the full explanation needs another scroll.
