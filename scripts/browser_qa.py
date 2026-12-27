@@ -2,6 +2,7 @@
 Not part of the offline unittest suite; does not validate Meta or Docker.
 """
 import json, threading
+from time import monotonic
 from pathlib import Path
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -32,12 +33,20 @@ with sync_playwright() as p:
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
  assert page.locator('input[value=live]').is_disabled()
+ def wait_for_route(routes, expected, button, key):
+  # A request event can arrive before the mock callback appends its handle.
+  deadline = monotonic() + 5
+  while len(routes) == expected and monotonic() < deadline:
+   page.wait_for_timeout(10)
+  assert len(routes) == expected + 1, (button, key)
+  return routes[expected]
  # Releasing a press made while busy must not start another attempt.
  def check_held_press(button, routes):
   for key in ('Space', 'Enter', 'pointer'):
+   expected = len(routes)
    with page.expect_request('**/api/' + button):
     page.locator('#' + button).press('Enter')
-   route = routes[-1]
+   route = wait_for_route(routes, expected, button, key)
    if key == 'pointer':
     page.locator('#' + button).scroll_into_view_if_needed()
     box = page.locator('#' + button).bounding_box()
@@ -63,8 +72,7 @@ with sync_playwright() as p:
  assert page.locator('#preview').get_attribute('aria-disabled') == 'true'
  page.keyboard.press('Space')
  page.keyboard.press('Enter')
- assert len(pending_previews) == 1
- api(pending_previews[0])
+ api(wait_for_route(pending_previews, 0, 'preview', 'initial'))
  page.wait_for_selector('#results:not([hidden])')
  assert page.evaluate('document.activeElement.id') == 'preview'
  page.wait_for_function("document.getElementById('source-badge').textContent === 'RECORDED META PROOF'")
@@ -122,8 +130,7 @@ with sync_playwright() as p:
  assert page.evaluate('document.activeElement.id') == 'verify'
  page.keyboard.press('Space')
  page.keyboard.press('Enter')
- assert len(pending_verifications) == 1
- api(pending_verifications[0])
+ api(wait_for_route(pending_verifications, 0, 'verify', 'initial'))
  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
  assert page.evaluate('document.activeElement.id') == 'verify'
  assert page.locator('#verify').is_enabled()

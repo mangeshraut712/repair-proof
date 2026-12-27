@@ -45,7 +45,7 @@
     "repair_proof/verifier.py": "4b166c2c335819e3636db068706a38bf9b339609ab29d00f9e10d7b7e608a257",
     "requirements.lock": "0a56ddf0feb36db4982aae8d4cf10aabb7e0380367a2e26eca183f1c3979bd34",
     "requirements.txt": "9453229cfb0492cd5f31217178bc5ef22fededff950fbaf6b0e237c513f568b8",
-    "scripts/browser_qa.py": "0bac7d442a49c8c75a2dd79c070790731930225e4a7b8cebc0b20ac7cf902ff3",
+    "scripts/browser_qa.py": "d2fa76449c1e720ee34f05efc44774a25669a58e81d25765fb9f43328f2eb5d9",
     "scripts/verify_evaluations.py": "d25292c5c2bc18ab58d9c0fdb2b9271789f8266f9d6182666f30717664f72835",
     "scripts/verify_manifest.py": "27c21d6755ea4585bbddc55d94829cb290ba152699cdd24e2f4dfe0dc3bca799",
     "scripts/verify_packet.py": "875f53fbbbf13d74efa602d8edb148762ed389d87d1cba81b488b72d8c0973b9",
