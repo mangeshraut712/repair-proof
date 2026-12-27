@@ -21,6 +21,8 @@ function reveal(open) {
   $("#reveal").textContent = open
     ? "Hide recorded result ↑"
     : "Show recorded result ↓";
+  // The disclosure can sit at the bottom edge of a short screen.
+  if (open) $("#result").scrollIntoView({ block: "nearest" });
 }
 function load(i) {
   const [input, before, after, heading, reason] = cases[i];
