@@ -11,14 +11,18 @@
   function updateRecordedNote() {
     setText('recorded-note', unsupportedRecord() ? 'No recorded Meta proof for this fixture. Choose an available recorded case or another mode.' : 'Recorded prior Meta response — no API call.');
   }
-  function busy(value) {
+  function busy(value, verifying = false) {
     state.busy = value;
     $('preview').disabled = !state.fixtures.length || unsupportedRecord();
     if (value) $('preview').setAttribute('aria-disabled', 'true');
     else $('preview').removeAttribute('aria-disabled');
     $('fixture').disabled = value || !state.fixtures.length;
     document.querySelectorAll('input[name="mode"]').forEach((input) => { input.disabled = value || input.value === 'live'; });
-    $('verify').disabled = value || !state.sandbox || !state.packet || !state.packet.policy.accepted;
+    // Keep focus on Verify during its own request. The click handler
+    // checks state.busy before submitting another verification.
+    $('verify').disabled = (value && !verifying) || !state.sandbox || !state.packet || !state.packet.policy.accepted;
+    if (verifying) $('verify').setAttribute('aria-disabled', 'true');
+    else $('verify').removeAttribute('aria-disabled');
     document.querySelector('.review').setAttribute('aria-busy', String(value));
     setText('preview', value ? 'Working…' : 'Review this repair ↗');
   }
@@ -162,7 +166,7 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
   }
   $('verify').addEventListener('click', async () => {
     if (state.busy || !state.sandbox || !state.packet || !state.packet.policy.accepted) return;
-    $('error').hidden = true; busy(true); status('Requesting isolated before-and-after verification…');
+    $('error').hidden = true; busy(true, true); status('Requesting isolated before-and-after verification…');
     verificationWithoutResult('PENDING', 'Waiting for the current verification result.');
     try { render(await request('/api/verify', { proposal_id: state.packet.id })); status('Verification request completed. See the recorded execution status below.'); }
     catch (error) {

@@ -76,7 +76,23 @@ with sync_playwright() as p:
   route.fulfill(status=200,content_type='application/json',body=json.dumps({'fixtures':[packet['fixture'],{'id':'unsupported','title':'No stored response','category':'repairable','holdout':False}],'live_enabled':False,'sandbox_enabled':True,'recorded_fixture_ids':['one']}))
  page.route('**/api/fixtures',enabled_registry)
  page.reload();page.wait_for_selector('#preview:not([disabled])');page.click('#preview');page.wait_for_selector('#verify:not([disabled])')
- page.click('#verify');page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+ # Keep keyboard users on Verify without sending a second request.
+ pending_verifications = []
+ page.route('**/api/verify', lambda route: pending_verifications.append(route))
+ page.locator('#verify').focus()
+ with page.expect_request('**/api/verify'):
+  page.keyboard.press('Enter')
+ page.wait_for_function("document.getElementById('verification-badge').textContent === 'PENDING'")
+ assert page.locator('#verify').get_attribute('aria-disabled') == 'true'
+ assert page.evaluate('document.activeElement.id') == 'verify'
+ page.keyboard.press('Space')
+ page.keyboard.press('Enter')
+ assert len(pending_verifications) == 1
+ api(pending_verifications[0])
+ page.unroute('**/api/verify')
+ page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+ assert page.evaluate('document.activeElement.id') == 'verify'
+ assert page.locator('#verify').is_enabled()
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
  # A failed rerun must not display an earlier success as the current result.
