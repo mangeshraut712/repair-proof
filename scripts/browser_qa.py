@@ -81,7 +81,10 @@ with sync_playwright() as p:
  assert '<script>' in page.locator('#recorded-record').inner_text()
  assert page.evaluate('window.injected') is None
  # An incomplete retry must not mix a new case title with the previous evidence and downloads.
- for change in ({'proposal':None}, {'policy':None}, {'evidence':[None]}, {'recorded_proof':None}):
+ for change in (
+  {'proposal':None}, {'policy':None}, {'evidence':[None]}, {'recorded_proof':None},
+  {'verification':{'status':'verified','before':{'exit_code':1},'after':{'exit_code':0}}},
+ ):
   partial={**recorded_packet(),'id':'partial','fixture':{**packet['fixture'],'title':'Partial result'},**change}
   page.route('**/api/preview',lambda route: route.fulfill(json=partial),times=1)
   page.click('#preview')
@@ -130,14 +133,23 @@ with sync_playwright() as p:
  page.unroute('**/api/verify')
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
- # A response for a different proposal cannot verify this one.
- other={**recorded_packet(),'id':'other','verification':{'status':'verified'}}
- page.route('**/api/verify',lambda route: route.fulfill(json=other),times=1)
- page.click('#verify')
- page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
- assert page.locator('#verification-badge').inner_text()=='UNKNOWN'
- assert page.locator('#download-json').get_attribute('href') is None
- assert page.locator('#verify').is_enabled()
+ # A matching proposal and current failed-before / passed-after evidence are both required.
+ verified={'status':'verified','before':{'exit_code':1},'after':{'exit_code':0}}
+ for result in [
+  {**recorded_packet(),'id':'other','verification':verified},
+  {**recorded_packet(),'verification':{'status':'verified'}},
+  {**recorded_packet(),'verification':{**verified,'after':{'exit_code':0,'error':'Interrupted'}}},
+  {**recorded_packet(),'verification':{**verified,'before':{'exit_code':0}}},
+  {**recorded_packet(),'verification':{**verified,'after':{'exit_code':1}}},
+  {**recorded_packet(),'policy':{'accepted':False,'diff':'','reasons':['Rejected']},'verification':verified},
+ ]:
+  page.route('**/api/verify',lambda route: route.fulfill(json=result),times=1)
+  page.click('#verify')
+  page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
+  assert page.locator('#verification-badge').inner_text()=='UNKNOWN', result['verification']
+  assert page.locator('#rail-execution-state').inner_text()=='UNKNOWN'
+  assert page.locator('#download-json').get_attribute('href') is None
+  assert page.locator('#verify').is_enabled()
  # A failed rerun must not display an earlier success as the current result.
  for width in (1440, 320):
   page.set_viewport_size({'width':width,'height':900})

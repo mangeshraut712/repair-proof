@@ -83,6 +83,16 @@
     const text = value => typeof value === 'string' && value.trim().length > 0;
     const strings = values => Array.isArray(values) && values.every(text);
     const proof = packet?.recorded_proof;
+    const result = packet?.verification;
+    // Previews never run code. Only a current failed-before / passed-after
+    // result from the verifier can support a verified badge.
+    const validResult = expectedId === null
+      ? result?.status === 'not_run'
+      : packet?.policy?.accepted === true && (
+        ['unavailable', 'unverified'].includes(result?.status) ||
+        (result?.status === 'verified' && result.before?.exit_code === 1 && result.after?.exit_code === 0 &&
+          !('error' in result.before) && !('error' in result.after))
+      );
     if (!text(packet?.id) || (expectedId !== null && packet.id !== expectedId) ||
         packet.fixture?.id !== $('fixture').value || !text(packet.fixture.title) ||
         packet.mode !== selectedMode() || !text(packet.provenance) ||
@@ -90,7 +100,7 @@
         !packet.evidence.every(line => text(line?.id) && typeof line.text === 'string') ||
         !text(packet.proposal?.diagnosis) || !strings(packet.proposal.evidence_ids) ||
         typeof packet.policy?.accepted !== 'boolean' || !strings(packet.policy.reasons) ||
-        typeof packet.policy.diff !== 'string' || !text(packet.verification?.status) ||
+        typeof packet.policy.diff !== 'string' || !validResult ||
         (packet.mode === 'recorded' && (!text(proof?.model) || !text(proof.artifact_sha256) || !text(proof.proposal_sha256)))) {
       throw new Error('The response is incomplete or belongs to a different review. Please retry.');
     }
