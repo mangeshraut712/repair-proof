@@ -32,6 +32,27 @@ with sync_playwright() as p:
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
  assert page.locator('input[value=live]').is_disabled()
+ # Releasing a press made while busy must not start another attempt.
+ def check_held_press(button, routes):
+  for key in ('Space', 'Enter', 'pointer'):
+   with page.expect_request('**/api/' + button):
+    page.locator('#' + button).press('Enter')
+   route = routes[-1]
+   if key == 'pointer':
+    page.locator('#' + button).scroll_into_view_if_needed()
+    box = page.locator('#' + button).bounding_box()
+    page.mouse.move(box['x'] + box['width']/2, box['y'] + box['height']/2)
+    page.mouse.down()
+   else:
+    page.keyboard.down(key)
+   api(route)
+   page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
+   if key == 'pointer':
+    page.mouse.up()
+   else:
+    if key == 'Enter': page.keyboard.down(key)  # auto-repeat
+    page.keyboard.up(key)
+   assert page.locator('#' + button).get_attribute('aria-disabled') is None, key
  # Hold the recorded preview so duplicate keyboard activations can be observed.
  pending_previews = []
  page.route('**/api/preview', lambda route: pending_previews.append(route))
@@ -44,10 +65,12 @@ with sync_playwright() as p:
  page.keyboard.press('Enter')
  assert len(pending_previews) == 1
  api(pending_previews[0])
- page.unroute('**/api/preview')
  page.wait_for_selector('#results:not([hidden])')
  assert page.evaluate('document.activeElement.id') == 'preview'
  page.wait_for_function("document.getElementById('source-badge').textContent === 'RECORDED META PROOF'")
+ check_held_press('preview', pending_previews)
+ assert len(pending_previews) == 4
+ page.unroute('**/api/preview')
  assert 'no API call' in page.locator('#provenance-title').inner_text()
  assert page.locator('#verification-badge').inner_text()=='NOT RUN'
  assert page.locator('#rail-source-state').inner_text()=='RECORDED'
@@ -76,7 +99,26 @@ with sync_playwright() as p:
   route.fulfill(status=200,content_type='application/json',body=json.dumps({'fixtures':[packet['fixture'],{'id':'unsupported','title':'No stored response','category':'repairable','holdout':False}],'live_enabled':False,'sandbox_enabled':True,'recorded_fixture_ids':['one']}))
  page.route('**/api/fixtures',enabled_registry)
  page.reload();page.wait_for_selector('#preview:not([disabled])');page.click('#preview');page.wait_for_selector('#verify:not([disabled])')
- page.click('#verify');page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+ # Keep keyboard users on Verify without sending a second request.
+ pending_verifications = []
+ page.route('**/api/verify', lambda route: pending_verifications.append(route))
+ page.locator('#verify').focus()
+ with page.expect_request('**/api/verify'):
+  page.keyboard.press('Enter')
+ page.wait_for_function("document.getElementById('verification-badge').textContent === 'PENDING'")
+ assert page.locator('#verify').get_attribute('aria-disabled') == 'true'
+ assert page.evaluate('document.activeElement.id') == 'verify'
+ page.keyboard.press('Space')
+ page.keyboard.press('Enter')
+ assert len(pending_verifications) == 1
+ api(pending_verifications[0])
+ page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+ assert page.evaluate('document.activeElement.id') == 'verify'
+ assert page.locator('#verify').is_enabled()
+ check_held_press('verify', pending_verifications)
+ assert page.locator('#verification-badge').inner_text() == 'UNAVAILABLE'
+ assert len(pending_verifications) == 4
+ page.unroute('**/api/verify')
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
  # A failed rerun must not display an earlier success as the current result.
