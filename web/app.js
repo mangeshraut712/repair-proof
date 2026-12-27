@@ -33,7 +33,11 @@
       const response = await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
       let result;
       try { result = await response.json(); } catch { throw new Error('The server returned an unreadable response.'); }
-      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Request rejected. Check the selected case and server configuration.');
+      if (!response.ok) {
+        const error = new Error(typeof result.detail === 'string' ? result.detail : 'Request rejected. Check the selected case and server configuration.');
+        error.status = response.status;
+        throw error;
+      }
       return result;
     } catch (error) {
       if (error.name === 'AbortError') throw new Error('The request timed out. No successful verification is assumed.');
@@ -185,9 +189,19 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     verificationWithoutResult('PENDING', 'Waiting for the current verification result.');
     try { render(await request('/api/verify', { proposal_id: state.packet.id })); status('Verification request completed. See the recorded execution status below.'); }
     catch (error) {
-      verificationWithoutResult('UNKNOWN', 'No result was received for this attempt. Retry or load a new preview.');
+      if (error.status === 404) {
+        // The in-memory packet is gone. Retrying its ID cannot restore it.
+        state.packet = null;
+        const message = 'This packet is no longer available. Select Review this repair to load a new preview.';
+        verificationWithoutResult('EXPIRED', message);
+        setText('packet-checker-note', 'Downloads resume after a new preview.');
+        status(message);
+        if (document.activeElement === $('verify')) $('preview').focus();
+      } else {
+        verificationWithoutResult('UNKNOWN', 'No result was received for this attempt. Retry or load a new preview.');
+        status('Verification request failed. No new execution result is assumed.');
+      }
       fail(error);
-      status('Verification request failed. No new execution result is assumed.');
     }
     finally { busy(false); }
   });

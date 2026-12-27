@@ -130,6 +130,8 @@ See [SECURITY.md](docs/SECURITY.md). Off by default; there is **no host executio
 
 A true verification requires the original to fail and replacement to pass the same immutable authored test in separate constrained containers. A passing replacement alone is insufficient. Policy checks are defense in depth, not a sandbox or guarantee of correctness.
 
+If verification reports **EXPIRED**, load a new preview before verifying or downloading again. The server keeps only the latest 200 proposals in memory. Temporary failures such as a busy server still allow a retry with the same preview.
+
 ## Project map
 - `repair_proof/schemas.py`, `sanitize.py`: strict bounded data and redacted evidence
 - `fixtures.py`: original authored source/test/replay corpus
