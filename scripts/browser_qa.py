@@ -37,7 +37,7 @@ with sync_playwright() as p:
                               (200, {'fixtures':[{'id':'one','title':'  '}]}, 'Cases unavailable'),
                               (200, {'fixtures':[{'title':'Missing ID'}]}, 'Cases unavailable'),
                               (200, {'fixtures':[]}, 'No cases available')]:
-  page.route('**/api/fixtures', lambda route: route.fulfill(
+  page.route('**/api/fixtures', lambda route, *, code=code, payload=payload: route.fulfill(
    status=code, content_type='application/json', body=json.dumps(payload)))
   page.goto(f'http://127.0.0.1:{server.server_port}')
   page.wait_for_function("/could not be loaded|No fixtures/.test(document.getElementById('status').textContent)")

@@ -234,11 +234,11 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     }
     finally { busy(false); }
   });
-  // A mode change resets the status and error. Wait for a usable case first.
+  // Disable mode changes until a usable case list loads so resetSelection cannot hide a load error.
   const modes = document.querySelector('#preview-form fieldset');
   modes.disabled = true;
   request('/api/fixtures').then((data) => {
-    // A preview is requested by ID. Two labels must never target the same case.
+    // Require a nonblank label and a unique, nonblank ID for each case.
     const named = value => typeof value === 'string' && value.trim().length > 0;
     if (!Array.isArray(data?.fixtures) ||
         !data.fixtures.every(item => named(item?.id) && named(item.title)) ||
