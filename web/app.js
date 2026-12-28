@@ -234,13 +234,32 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     }
     finally { busy(false); }
   });
+  // Disable mode changes until a usable case list loads so resetSelection cannot hide a load error.
+  const modes = document.querySelector('#preview-form fieldset');
+  modes.disabled = true;
   request('/api/fixtures').then((data) => {
+    // Require a nonblank label and a unique, nonblank ID for each case.
+    const named = value => typeof value === 'string' && value.trim().length > 0;
+    if (!Array.isArray(data?.fixtures) ||
+        !data.fixtures.every(item => named(item?.id) && named(item.title)) ||
+        new Set(data.fixtures.map(item => item.id)).size !== data.fixtures.length) {
+      throw new Error('The case list could not be read.');
+    }
+    if (!data.fixtures.length) {
+      $('fixture').replaceChildren(new Option('No cases available', ''));
+      status('No fixtures are available. Check the server configuration.');
+      return;
+    }
     state.fixtures = data.fixtures; state.sandbox = data.sandbox_enabled === true;
     state.recordedIds = Array.isArray(data.recorded_fixture_ids) ? data.recorded_fixture_ids : [];
     setText('sandbox-note', state.sandbox ? 'Sandbox requested by the operator. Runtime readiness is checked on each run; no host fallback.' : 'Preview only: isolated sandbox is disabled. Verification is unavailable; no code will run.');
     $('fixture').replaceChildren();
     state.fixtures.forEach((fixture) => { const option = document.createElement('option'); option.value = fixture.id; option.textContent = `${fixture.title}${state.recordedIds.includes(fixture.id) ? ' · recorded Meta available' : ''}${fixture.holdout ? ' · holdout' : ''}`; $('fixture').append(option); });
     fixtureDetail(); updateRecordedNote(); busy(false);
-    if (!state.fixtures.length) status('No fixtures are available. Check the server configuration.');
-  }).catch((error) => { fail(error); status('Cases could not be loaded. Reload after the server is available.'); });
+    modes.disabled = false;
+  }).catch((error) => {
+    $('fixture').replaceChildren(new Option('Cases unavailable', ''));
+    fail(error);
+    status('Cases could not be loaded. Reload after the server is available.');
+  });
 })();
