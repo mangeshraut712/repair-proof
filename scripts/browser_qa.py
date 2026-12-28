@@ -30,6 +30,23 @@ with sync_playwright() as p:
    if body.get('mode')=='recorded':
     result=recorded_packet()
   route.fulfill(status=200,content_type='application/json',body=json.dumps(result))
+ # A failed, ambiguous or empty registry must not leave the form advertising a selection.
+ for code, payload, label in [(503, {'detail':'Case list unavailable.'}, 'Cases unavailable'),
+                              (200, {'fixtures':[{'id':'one','title':'First'},
+                                                  {'id':'one','title':'Second'}]}, 'Cases unavailable'),
+                              (200, {'fixtures':[{'id':'one','title':'  '}]}, 'Cases unavailable'),
+                              (200, {'fixtures':[{'title':'Missing ID'}]}, 'Cases unavailable'),
+                              (200, {'fixtures':[]}, 'No cases available')]:
+  page.route('**/api/fixtures', lambda route: route.fulfill(
+   status=code, content_type='application/json', body=json.dumps(payload)))
+  page.goto(f'http://127.0.0.1:{server.server_port}')
+  page.wait_for_function("/could not be loaded|No fixtures/.test(document.getElementById('status').textContent)")
+  assert page.locator('#fixture').inner_text().strip() == label
+  assert page.locator('#fixture').is_disabled() and page.locator('#preview').is_disabled()
+  assert page.locator('input[value=replay]').is_disabled()
+  assert page.locator('input[value=recorded]').is_disabled()
+  assert page.locator('#error').is_visible() == (label == 'Cases unavailable')
+  page.unroute('**/api/fixtures')
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
  assert page.locator('input[value=live]').is_disabled()
