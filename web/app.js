@@ -181,7 +181,11 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     $('error').hidden = true; busy(true); status('Preparing sanitized evidence and checking the proposed patch…');
     try {
       const packet = await request('/api/preview', { fixture_id: $('fixture').value, mode: selectedMode() });
-      render(packet); status('Review packet ready. Read the policy and execution results separately.');
+      render(packet);
+      // A successful preview starts a new review. Retrying verification keeps the reader's place.
+      $('evidence').scrollTo(0, 0);
+      $('diff').scrollTo(0, 0);
+      status('Review packet ready. Read the policy and execution results separately.');
     } catch (error) { fail(error); status('Preview did not complete. Any displayed packet is from the previous successful request.'); }
     finally { busy(false); }
   });

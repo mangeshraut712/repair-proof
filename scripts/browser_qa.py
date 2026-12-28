@@ -122,8 +122,31 @@ with sync_playwright() as p:
  assert page.locator('#rail-source-state').inner_text()=='AUTHORED REPLAY'
  assert page.evaluate('window.injected') is None
  assert '<script>' in page.locator('#evidence').inner_text()
+ # A capped evidence panel must be reachable before the diff even in
+ # browsers that skip scroll containers without an explicit tab stop.
+ evidence = page.get_by_role('region', name='Sanitized evidence')
+ assert evidence.get_attribute('tabindex') == '0'
+ evidence.focus()
+ assert evidence.evaluate('(panel) => panel === document.activeElement')
+
  assert page.locator('#verify').is_disabled()
  assert 'Preview only' in page.locator('#verification-reason').inner_text()
+ # A new preview should not inherit a previous packet's scroll offsets.
+ def review_offsets():
+  return page.evaluate("['evidence','diff'].map(id => {const e=document.getElementById(id); return [e.scrollTop,e.scrollLeft]})")
+ for packet_id in ('long-first', 'long-second'):
+  long_packet = {**packet, 'id':packet_id,
+   'evidence':[{'id':f'L{i:03}', 'text':f'{packet_id} row {i}'} for i in range(1, 31)],
+   'policy':{**packet['policy'], 'diff':(packet_id + 'x'*200 + '\n')*60}}
+  page.route('**/api/preview', lambda route, *, data=long_packet: route.fulfill(json=data), times=1)
+  page.click('#preview')
+  page.wait_for_function("id => document.getElementById('download-json').href.includes(id)", arg=packet_id)
+  if packet_id == 'long-first':
+   page.evaluate("['evidence','diff'].forEach(id => document.getElementById(id).scrollTo(5000,5000))")
+   evidence_offset, diff_offset = review_offsets()
+   assert evidence_offset[0] > 0 and min(diff_offset) > 0
+  else:
+   assert review_offsets() == [[0, 0], [0, 0]]
  page.check('input[value=recorded]')
  page.select_option('#fixture','unsupported')
  assert page.locator('#preview').is_disabled()
