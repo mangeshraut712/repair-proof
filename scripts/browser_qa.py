@@ -2,6 +2,7 @@
 Not part of the offline unittest suite; does not validate Meta or Docker.
 """
 import json, threading
+from time import monotonic
 from pathlib import Path
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -22,7 +23,7 @@ with sync_playwright() as p:
  def api(route):
   url=route.request.url
   if url.endswith('/api/fixtures'): result={'fixtures':[packet['fixture'],{'id':'unsupported','title':'No stored response','category':'repairable','holdout':False}],'live_enabled':False,'sandbox_enabled':False,'recorded_fixture_ids':['one']}
-  elif url.endswith('/api/verify'): result={**packet,'verification':{'status':'unavailable','reason':'Isolation unavailable; execution refused.'}}
+  elif url.endswith('/api/verify'): result={**recorded_packet(),'id':route.request.post_data_json['proposal_id'],'verification':{'status':'unavailable','reason':'Isolation unavailable; execution refused.'}}
   else:
    body=json.loads(route.request.post_data or '{}')
    result=packet
@@ -32,12 +33,20 @@ with sync_playwright() as p:
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
  assert page.locator('input[value=live]').is_disabled()
+ def wait_for_route(routes, expected, button, key):
+  # A request event can arrive before the mock callback appends its handle.
+  deadline = monotonic() + 5
+  while len(routes) == expected and monotonic() < deadline:
+   page.wait_for_timeout(10)
+  assert len(routes) == expected + 1, (button, key)
+  return routes[expected]
  # Releasing a press made while busy must not start another attempt.
  def check_held_press(button, routes):
   for key in ('Space', 'Enter', 'pointer'):
+   expected = len(routes)
    with page.expect_request('**/api/' + button):
     page.locator('#' + button).press('Enter')
-   route = routes[-1]
+   route = wait_for_route(routes, expected, button, key)
    if key == 'pointer':
     page.locator('#' + button).scroll_into_view_if_needed()
     box = page.locator('#' + button).bounding_box()
@@ -63,8 +72,7 @@ with sync_playwright() as p:
  assert page.locator('#preview').get_attribute('aria-disabled') == 'true'
  page.keyboard.press('Space')
  page.keyboard.press('Enter')
- assert len(pending_previews) == 1
- api(pending_previews[0])
+ api(wait_for_route(pending_previews, 0, 'preview', 'initial'))
  page.wait_for_selector('#results:not([hidden])')
  assert page.evaluate('document.activeElement.id') == 'preview'
  page.wait_for_function("document.getElementById('source-badge').textContent === 'RECORDED META PROOF'")
@@ -80,6 +88,18 @@ with sync_playwright() as p:
  page.locator('#recorded-details summary').click()
  assert '<script>' in page.locator('#recorded-record').inner_text()
  assert page.evaluate('window.injected') is None
+ # An incomplete retry must not mix a new case title with the previous evidence and downloads.
+ for change in (
+  {'proposal':None}, {'policy':None}, {'evidence':[None]}, {'recorded_proof':None},
+  {'verification':{'status':'verified','before':{'exit_code':1},'after':{'exit_code':0}}},
+ ):
+  partial={**recorded_packet(),'id':'partial','fixture':{**packet['fixture'],'title':'Partial result'},**change}
+  page.route('**/api/preview',lambda route: route.fulfill(json=partial),times=1)
+  page.click('#preview')
+  page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
+  assert page.locator('#error').is_visible()
+  assert page.locator('#case-title').inner_text()=='Boundary case'
+  assert page.locator('#download-json').get_attribute('href')=='/api/packet/qa-id?format=json'
  page.check('input[value=replay]');page.click('#preview')
  page.wait_for_function("document.getElementById('source-badge').textContent === 'AUTHORED REPLAY'")
  assert page.locator('#rail-source-state').inner_text()=='AUTHORED REPLAY'
@@ -110,8 +130,7 @@ with sync_playwright() as p:
  assert page.evaluate('document.activeElement.id') == 'verify'
  page.keyboard.press('Space')
  page.keyboard.press('Enter')
- assert len(pending_verifications) == 1
- api(pending_verifications[0])
+ api(wait_for_route(pending_verifications, 0, 'verify', 'initial'))
  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
  assert page.evaluate('document.activeElement.id') == 'verify'
  assert page.locator('#verify').is_enabled()
@@ -121,9 +140,29 @@ with sync_playwright() as p:
  page.unroute('**/api/verify')
  assert 'refused' in page.locator('#verification-reason').inner_text()
  assert page.locator('#rail-execution-state').inner_text()=='UNAVAILABLE — NOT RUN'
+ # A matching proposal and current failed-before / passed-after evidence are both required.
+ verified={'status':'verified','before':{'exit_code':1},'after':{'exit_code':0}}
+ for result in [
+  {**recorded_packet(),'id':'other','verification':verified},
+  {**recorded_packet(),'verification':{'status':'verified'}},
+  {**recorded_packet(),'verification':{**verified,'after':{'exit_code':0,'error':'Interrupted'}}},
+  {**recorded_packet(),'verification':{**verified,'before':{'exit_code':0}}},
+  {**recorded_packet(),'verification':{**verified,'after':{'exit_code':1}}},
+  {**recorded_packet(),'policy':{'accepted':False,'diff':'','reasons':['Rejected']},'verification':verified},
+ ]:
+  page.route('**/api/verify',lambda route: route.fulfill(json=result),times=1)
+  page.click('#verify')
+  page.wait_for_function("document.querySelector('.review').getAttribute('aria-busy') === 'false'")
+  assert page.locator('#verification-badge').inner_text()=='UNKNOWN', result['verification']
+  assert page.locator('#rail-execution-state').inner_text()=='UNKNOWN'
+  assert page.locator('#download-json').get_attribute('href') is None
+  assert page.locator('#verify').is_enabled()
  # A failed rerun must not display an earlier success as the current result.
  for width in (1440, 320):
   page.set_viewport_size({'width':width,'height':900})
+  # Start each viewport with the ordinary packet, not the replacement from the prior case.
+  page.click('#preview')
+  page.wait_for_function("document.getElementById('download-json').getAttribute('href') === '/api/packet/qa-id?format=json'")
   success={**recorded_packet(),'verification':{'status':'verified','reason':'Synthetic success','before':{'exit_code':1},'after':{'exit_code':0}}}
   page.route('**/api/verify',lambda route: route.fulfill(json=success),times=1)
   page.click('#verify')
@@ -158,6 +197,23 @@ with sync_playwright() as p:
   assert page.locator('#error').is_hidden()
   assert page.locator('#download-json').is_visible()
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  # An evicted packet cannot be retried with its old ID. Keep transient failures retryable.
+  page.route('**/api/verify',lambda route: route.fulfill(status=404,json={'detail':'Unknown or expired proposal'}),times=1)
+  page.locator('#verify').press('Enter')
+  page.wait_for_selector('#error:not([hidden])')
+  assert page.locator('#verify').is_disabled()
+  assert proof_state() == ('EXPIRED','EXPIRED',False,None,None)
+  assert page.evaluate('document.activeElement.id') == 'preview'
+  assert 'Review this repair' in page.locator('#status').inner_text()
+  page.route('**/api/preview',lambda route: route.fulfill(json={**recorded_packet(),'id':'fresh-id'}),times=1)
+  page.locator('#preview').press('Enter')
+  page.wait_for_selector('#verify:not([disabled])')
+  assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
+  with page.expect_request('**/api/verify') as fresh:
+   page.click('#verify')
+  assert fresh.value.post_data_json['proposal_id']=='fresh-id'
+  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+  assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
  page.set_viewport_size({'width':1440,'height':1100})
  page.screenshot(path='/tmp/repair-proof-desktop.png',full_page=True)
  page.set_viewport_size({'width':320,'height':844});page.screenshot(path='/tmp/repair-proof-mobile.png',full_page=True)

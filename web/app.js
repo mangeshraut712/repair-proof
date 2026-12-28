@@ -33,7 +33,11 @@
       const response = await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
       let result;
       try { result = await response.json(); } catch { throw new Error('The server returned an unreadable response.'); }
-      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Request rejected. Check the selected case and server configuration.');
+      if (!response.ok) {
+        const error = new Error(typeof result.detail === 'string' ? result.detail : 'Request rejected. Check the selected case and server configuration.');
+        error.status = response.status;
+        throw error;
+      }
       return result;
     } catch (error) {
       if (error.name === 'AbortError') throw new Error('The request timed out. No successful verification is assumed.');
@@ -74,7 +78,33 @@
       railStage('execution', String(verification.status).replaceAll('_', ' ').toUpperCase(), verification.reason || 'No execution proof was provided.', 'bad');
     }
   }
-  function render(packet) {
+  function render(packet, expectedId = null) {
+    // Check the entire display contract before replacing the last usable review.
+    const text = value => typeof value === 'string' && value.trim().length > 0;
+    const strings = values => Array.isArray(values) && values.every(text);
+    const proof = packet?.recorded_proof;
+    const result = packet?.verification;
+    // Previews never run code. Only a current failed-before / passed-after
+    // result from the verifier can support a verified badge.
+    const validResult = expectedId === null
+      ? result?.status === 'not_run'
+      : packet?.policy?.accepted === true && (
+        ['unavailable', 'unverified'].includes(result?.status) ||
+        (result?.status === 'verified' && result.before?.exit_code === 1 && result.after?.exit_code === 0 &&
+          !('error' in result.before) && !('error' in result.after))
+      );
+    if (!text(packet?.id) || (expectedId !== null && packet.id !== expectedId) ||
+        packet.fixture?.id !== $('fixture').value || !text(packet.fixture.title) ||
+        packet.mode !== selectedMode() || !text(packet.provenance) ||
+        !Array.isArray(packet.evidence) || !packet.evidence.length ||
+        !packet.evidence.every(line => text(line?.id) && typeof line.text === 'string') ||
+        !text(packet.proposal?.diagnosis) || !strings(packet.proposal.evidence_ids) ||
+        typeof packet.policy?.accepted !== 'boolean' || !strings(packet.policy.reasons) ||
+        typeof packet.policy.diff !== 'string' || !validResult ||
+        (packet.mode === 'recorded' && (!text(proof?.model) || !text(proof.artifact_sha256) || !text(proof.proposal_sha256)))) {
+      throw new Error('The response is incomplete or belongs to a different review. Please retry.');
+    }
+    const id = encodeURIComponent(packet.id);
     state.packet = packet;
     $('empty').hidden = true; $('results').hidden = false;
     setText('case-title', packet.fixture.title);
@@ -118,7 +148,6 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     setText('packet-checker-note', checkerSupportsPacket
       ? 'Offline packet checker supports this unexecuted preview JSON only.'
       : 'This packet records a current verification attempt. It remains downloadable, but the offline packet checker intentionally supports unexecuted previews only.');
-    const id = encodeURIComponent(packet.id);
     document.querySelector('.downloads').hidden = false;
     $('download-md').href = `/api/packet/${id}?format=markdown`;
     $('download-json').href = `/api/packet/${id}?format=json`;
@@ -183,11 +212,25 @@ Proposal SHA-256: ${recorded.proposal_sha256}` : '');
     if (state.busy || !state.sandbox || !state.packet || !state.packet.policy.accepted) return;
     $('error').hidden = true; busy(true, true); status('Requesting isolated before-and-after verification…');
     verificationWithoutResult('PENDING', 'Waiting for the current verification result.');
-    try { render(await request('/api/verify', { proposal_id: state.packet.id })); status('Verification request completed. See the recorded execution status below.'); }
+    try {
+      const proposalId = state.packet.id;
+      render(await request('/api/verify', { proposal_id: proposalId }), proposalId);
+      status('Verification request completed. See the recorded execution status below.');
+    }
     catch (error) {
-      verificationWithoutResult('UNKNOWN', 'No result was received for this attempt. Retry or load a new preview.');
+      if (error.status === 404) {
+        // The in-memory packet is gone. Retrying its ID cannot restore it.
+        state.packet = null;
+        const message = 'This packet is no longer available. Select Review this repair to load a new preview.';
+        verificationWithoutResult('EXPIRED', message);
+        setText('packet-checker-note', 'Downloads resume after a new preview.');
+        status(message);
+        if (document.activeElement === $('verify')) $('preview').focus();
+      } else {
+        verificationWithoutResult('UNKNOWN', 'No result was received for this attempt. Retry or load a new preview.');
+        status('Verification request failed. No new execution result is assumed.');
+      }
       fail(error);
-      status('Verification request failed. No new execution result is assumed.');
     }
     finally { busy(false); }
   });

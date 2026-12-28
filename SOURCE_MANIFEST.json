@@ -9,7 +9,7 @@
     "AGENTS.md": "1fa984bad79319207670aa597aad6636a67cc62802d650455aa0b5e1822a500b",
     "CONTRIBUTING.md": "ed98eb840b6ea49d09cd116dd6732bdbe5974cd6ecb627dff6009eb83b2c450c",
     "LICENSE": "44c20c78882f60a18c4955ca897e393d96559fa9be297cb94e8be11167f8f713",
-    "README.md": "692310df53a8d1d62f3fbbbc2c2602dd3555afc15e6a37144501ce1387ece309",
+    "README.md": "fd9a1664cd012c04bc4dc0647f2d2f0fe7ccfa7cc3b018e19531ab7cbf6a8812",
     "REPOSITORY_GUIDE.md": "71137e93ad0492e505db4e767acacd1c572e07bf63fdd0dcbea1e285c5ed4810",
     "SECURITY.md": "868854faec5744760478b8558b2a1faba09bc7cdb541b00ae45371d114e4c17e",
     "docs/.nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -45,7 +45,7 @@
     "repair_proof/verifier.py": "4b166c2c335819e3636db068706a38bf9b339609ab29d00f9e10d7b7e608a257",
     "requirements.lock": "0a56ddf0feb36db4982aae8d4cf10aabb7e0380367a2e26eca183f1c3979bd34",
     "requirements.txt": "9453229cfb0492cd5f31217178bc5ef22fededff950fbaf6b0e237c513f568b8",
-    "scripts/browser_qa.py": "be060d6b5b0739f5c535af32c6dc79775af9f86511f66d2a881123a8510348c7",
+    "scripts/browser_qa.py": "d2fa76449c1e720ee34f05efc44774a25669a58e81d25765fb9f43328f2eb5d9",
     "scripts/verify_evaluations.py": "d25292c5c2bc18ab58d9c0fdb2b9271789f8266f9d6182666f30717664f72835",
     "scripts/verify_manifest.py": "27c21d6755ea4585bbddc55d94829cb290ba152699cdd24e2f4dfe0dc3bca799",
     "scripts/verify_packet.py": "875f53fbbbf13d74efa602d8edb148762ed389d87d1cba81b488b72d8c0973b9",
@@ -64,7 +64,7 @@
     "tests/test_regressions.py": "ec79023ae65b68955b284686a15bb6b392064a5dbf7c138e91f24c1272e017ec",
     "tests/test_source_manifest_cli.py": "b0ff04023022e7c14d60d58dcb98c289c77c8f7ea0428a46b6ca4387470b8a2d",
     "tests/test_verifier.py": "c2a32548136b6836b51da54adcb268b84fb8d8575e8b57c99f8aebdcbf50ec39",
-    "web/app.js": "9b01cdadd4d0ec57a8da27b3ff59fa021265eaa35364416db8c9270b1bc3a91a",
+    "web/app.js": "b8a472cd82f930f9f35daa8eaf72f69e485fa738a258882ace52f04d67d050e3",
     "web/index.html": "e86d770be8546424afc292315f7e88428837dde5147607e72c339897008aa2b6",
     "web/style.css": "3d80de94d91a2a8a69b19e81bab0b5845614c25487ab47377290fe741bcd7677"
   }
