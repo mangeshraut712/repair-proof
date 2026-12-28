@@ -32,9 +32,15 @@
     try {
       const response = await fetch(url, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
       let result;
-      try { result = await response.json(); } catch { throw new Error('The server returned an unreadable response.'); }
+      try {
+        result = await response.json();
+      } catch (error) {
+        if (error.name === 'AbortError') throw error;
+        if (response.ok) throw new Error('The server returned an unreadable response.');
+        // An expired packet still needs a new preview even if the error body is empty.
+      }
       if (!response.ok) {
-        const error = new Error(typeof result.detail === 'string' ? result.detail : 'Request rejected. Check the selected case and server configuration.');
+        const error = new Error(typeof result?.detail === 'string' && result.detail.trim() ? result.detail : 'Request rejected. Check the selected case and server configuration.');
         error.status = response.status;
         throw error;
       }
