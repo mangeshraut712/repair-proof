@@ -215,22 +215,24 @@ with sync_playwright() as p:
   assert page.locator('#download-json').is_visible()
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
   # An evicted packet cannot be retried with its old ID. Keep transient failures retryable.
-  page.route('**/api/verify',lambda route: route.fulfill(status=404,json={'detail':'Unknown or expired proposal'}),times=1)
-  page.locator('#verify').press('Enter')
-  page.wait_for_selector('#error:not([hidden])')
-  assert page.locator('#verify').is_disabled()
-  assert proof_state() == ('EXPIRED','EXPIRED',False,None,None)
-  assert page.evaluate('document.activeElement.id') == 'preview'
-  assert 'Review this repair' in page.locator('#status').inner_text()
-  page.route('**/api/preview',lambda route: route.fulfill(json={**recorded_packet(),'id':'fresh-id'}),times=1)
-  page.locator('#preview').press('Enter')
-  page.wait_for_selector('#verify:not([disabled])')
-  assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
-  with page.expect_request('**/api/verify') as fresh:
-   page.click('#verify')
-  assert fresh.value.post_data_json['proposal_id']=='fresh-id'
-  page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
-  assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
+  for body in ('', 'null', '{"detail":"Unknown or expired proposal"}'):
+   page.route('**/api/verify',lambda route, *, body=body: route.fulfill(
+    status=404,content_type='application/json',body=body),times=1)
+   page.locator('#verify').press('Enter')
+   page.wait_for_selector('#error:not([hidden])')
+   assert page.locator('#verify').is_disabled()
+   assert proof_state() == ('EXPIRED','EXPIRED',False,None,None)
+   assert page.evaluate('document.activeElement.id') == 'preview'
+   assert 'Review this repair' in page.locator('#status').inner_text()
+   page.route('**/api/preview',lambda route: route.fulfill(json={**recorded_packet(),'id':'fresh-id'}),times=1)
+   page.locator('#preview').press('Enter')
+   page.wait_for_selector('#verify:not([disabled])')
+   assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
+   with page.expect_request('**/api/verify') as fresh:
+    page.click('#verify')
+   assert fresh.value.post_data_json['proposal_id']=='fresh-id'
+   page.wait_for_function("document.getElementById('verification-badge').textContent === 'UNAVAILABLE'")
+   assert page.locator('#download-json').get_attribute('href')=='/api/packet/fresh-id?format=json'
  page.set_viewport_size({'width':1440,'height':1100})
  page.screenshot(path='/tmp/repair-proof-desktop.png',full_page=True)
  page.set_viewport_size({'width':320,'height':844});page.screenshot(path='/tmp/repair-proof-mobile.png',full_page=True)
