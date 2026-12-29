@@ -7,9 +7,10 @@
   function status(message) { setText('status', message); }
   function fail(error) { setText('error', error.message || 'The request could not be completed.'); $('error').hidden = false; }
   const selectedMode = () => document.querySelector('input[name="mode"]:checked').value;
-  const unsupportedRecord = () => selectedMode() === 'recorded' && !state.recordedIds.includes($('fixture').value);
+  const hasRecording = () => state.recordedIds.includes($('fixture').value);
+  const unsupportedRecord = () => selectedMode() === 'recorded' && !hasRecording();
   function updateRecordedNote() {
-    setText('recorded-note', unsupportedRecord() ? 'No recorded Meta proof for this fixture. Choose an available recorded case or another mode.' : 'Recorded prior Meta response — no API call.');
+    setText('recorded-note', hasRecording() ? 'Recorded prior Meta response — no API call.' : 'No recorded Meta proof for this fixture. Choose an available recorded case or use authored replay.');
   }
   function busy(value, verifying = false) {
     state.busy = value;

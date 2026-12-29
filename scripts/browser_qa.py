@@ -153,7 +153,9 @@ with sync_playwright() as p:
  assert 'No recorded Meta proof' in page.locator('#recorded-note').inner_text()
  page.check('input[value=replay]'); assert page.locator('#results').is_hidden(); assert 'Selection changed' in page.locator('#status').inner_text()
  assert not page.locator('#preview').is_disabled()
+ assert 'No recorded Meta proof' in page.locator('#recorded-note').inner_text()
  page.select_option('#fixture','one')
+ assert 'Recorded prior Meta response' in page.locator('#recorded-note').inner_text()
  # Explicit opt-in capability is distinct from runtime readiness. Reload enabled.
  def enabled_registry(route):
   route.fulfill(status=200,content_type='application/json',body=json.dumps({'fixtures':[packet['fixture'],{'id':'unsupported','title':'No stored response','category':'repairable','holdout':False}],'live_enabled':False,'sandbox_enabled':True,'recorded_fixture_ids':['one']}))
