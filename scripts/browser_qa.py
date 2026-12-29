@@ -50,6 +50,8 @@ with sync_playwright() as p:
  page.route('**/api/**',api)
  page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_selector('#preview:not([disabled])')
  assert page.locator('input[value=live]').is_disabled()
+ assert page.locator('input[value=recorded]').is_checked()
+ assert 'Recorded prior Meta response' in page.locator('#recorded-note').inner_text()
  def wait_for_route(routes, expected, button, key):
   # A request event can arrive before the mock callback appends its handle.
   deadline = monotonic() + 5
